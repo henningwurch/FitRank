@@ -317,6 +317,9 @@ Ein Eintrag enthält:
 - `reps`
 - `createdAt`
 - `updatedAt`
+- `restSeconds` – tatsächlich gespeicherte Pausendauer in Sekunden (optional)
+- `restStartedAt` – ISO-Zeitstempel, wann der Timer gestartet wurde (optional)
+- `restCompletedAt` – ISO-Zeitstempel, wann der Satz gespeichert wurde (optional)
 
 ### Wichtige Funktionen
 
@@ -324,7 +327,7 @@ Ein Eintrag enthält:
 Lädt alle gespeicherten Einträge.
 
 #### `addTrainingEntry(entry)`
-Speichert einen neuen Eintrag.
+Speichert einen neuen Eintrag. Akzeptiert optional `restSeconds`, `restStartedAt` und `restCompletedAt`.
 
 #### `updateTrainingEntry(entryId, patch)`
 Aktualisiert einen bestehenden Eintrag.
@@ -343,6 +346,7 @@ Erweitert gespeicherte Rohdaten um berechnete Anzeigedaten wie:
 - Score
 - Rank
 - One-Rep-Max
+- `restSeconds` (aus dem gespeicherten Eintrag, Standard: 0)
 
 #### `getLatestEntries(entries)`
 Sortiert absteigend nach Erstellungsdatum.
@@ -385,10 +389,13 @@ Das Design ist dunkel, kontrastreich und leicht game-inspiriert.
 
 ### `src/utils/format.ts`
 
-Enthält aktuell eine kleine Hilfsfunktion:
+Enthält Hilfsfunktionen zur Darstellung von Werten:
 
 #### `formatDecimal(value)`
 Formatiert Zahlen mit zwei Nachkommastellen.
+
+#### `formatDuration(totalSeconds)`
+Formatiert eine Sekundenanzahl als `M:SS`-String (z. B. `1:30`). Wird für die Satzpausen-Anzeige verwendet.
 
 ## Datenfluss der App
 
@@ -398,7 +405,9 @@ flowchart TD
     B --> C[calculateRankResult]
     C --> D[Score, Rank, 1RM, AgeGroup]
     B --> E[Eintrag speichern]
-    E --> F[AsyncStorage]
+    E --> R[Rest-Timer startet automatisch]
+    R --> T[Echtzeit-Countdown in Satzpausen-Karte]
+    E --> F[AsyncStorage inkl. restSeconds, restStartedAt, restCompletedAt]
     F --> G[loadTrainingEntries]
     G --> H[mapTrainingEntriesForView]
     H --> I[Historie, Bestwerte, Muskelgruppen, Snapshots]
@@ -412,6 +421,7 @@ flowchart TD
 - visuelle Muskelgruppenübersicht
 - lokale Persistenz
 - editierbare Historie
+- Satzpausen-System mit manuellem Input und automatischem Timer
 - gute Basis für weitere Features
 
 ## Aktuelle Einschränkungen
@@ -426,10 +436,10 @@ flowchart TD
 ## Sinnvolle nächste Schritte
 
 1. bessere Übungsauswahl mit Suchfeld oder Dropdown
-2. Rest-Timer / Satzpause
-3. Fortschrittsdiagramme pro Übung
-4. Onboarding für neue Nutzer
-5. Export / Backup der Trainingsdaten
+2. Fortschrittsdiagramme pro Übung
+3. Onboarding für neue Nutzer
+4. Export / Backup der Trainingsdaten
+5. Benachrichtigung / Vibration wenn Satzpause abgelaufen ist
 6. optional später KI-Coach oder Empfehlungen
 
 ## Relevante Dateien im Projekt
