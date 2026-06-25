@@ -84,7 +84,12 @@ Einträge können:
 
 werden.
 
-#### 5. Übungsrang-Snapshots
+#### 5. Satzpausen-System
+Nach dem Speichern eines Satzes startet automatisch ein Rest-Timer. Der Timer zählt die verstrichene Pausenzeit in Echtzeit und zeigt einen Countdown auf Basis der geplanten Pause. Beim nächsten Speichern wird die tatsächliche Pausendauer mit dem Eintrag abgelegt.
+
+Der Nutzer kann den Timer auch manuell starten, neu starten oder stoppen. Alternativ wird die manuell eingegebene Sekundenzahl als Pausenwert gespeichert.
+
+#### 6. Übungsrang-Snapshots
 Für jede Übung kann ein gemischter Rang berechnet werden:
 
 - 50 % bester Eintrag
@@ -111,6 +116,7 @@ Eingabebereich für:
 - Übung
 - Gewicht
 - Wiederholungen
+- Geplante Satzpause (in Sekunden)
 
 Zusätzlich gibt es Übungs-Chips zur schnellen Auswahl.
 
@@ -139,8 +145,17 @@ Zwei Körperansichten zeigen Muskelgruppen farblich markiert:
 
 Ein Tap auf eine Zone öffnet ein Detail-Modal.
 
+### Satzpausen-Karte
+Zwischen den Buttons „Ranking berechnen" und „Eintrag speichern" befindet sich eine dedizierte Pausenkarte mit:
+
+- Großer Timer-Anzeige (Countdown oder geplante Pause)
+- Statustext (z. B. „Läuft seit 0:45 · Ziel erreicht")
+- Schaltflächen: „Timer starten / Neu starten" und „Timer stoppen"
+
+Nach dem Speichern eines Satzes startet der Timer automatisch.
+
 ### Trainingsverlauf
-Zeigt gespeicherte Einträge in verschiedenen Ansichten. Einträge können direkt bearbeitet oder gelöscht werden.
+Zeigt gespeicherte Einträge in verschiedenen Ansichten. Jeder Eintrag zeigt zusätzlich die gespeicherte Satzpause an (z. B. `Pause: 1:30`). Einträge können direkt bearbeitet oder gelöscht werden.
 
 ### Detail-Modal
 Das Modal zeigt für eine Muskelgruppe:
