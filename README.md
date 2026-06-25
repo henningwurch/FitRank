@@ -1,41 +1,69 @@
 # FitRank
 
-FitRank is a cross-platform fitness app MVP built with React Native and Expo.
-
-## Current status
-- Expo + React Native + TypeScript project scaffolded
-- Fitness ranking home screen implemented
-- Training entries can be saved, edited, deleted, and restored
-- Muscle group overview with rank visualization is included
+FitRank is a cross-platform fitness ranking MVP built with React Native, Expo, and TypeScript.
 
 ## Goal
-Users enter body data and exercise performance to receive a rank such as `Advanced` or `Master`.
 
-## MVP Scope
-- Enter age, height, body weight
-- Enter exercise name, lifted weight, repetitions
-- Calculate a rank based on simple strength score thresholds
-- Show a premium, game-inspired results screen
+Users enter profile data and training performance to receive a simple strength-based rank such as `Advanced` or `Master`.
 
-## Planned Next Steps
-- Rest timer / pause tracking
-- Progress history per exercise
-- AI coach chat for motivation and tips
+## Current MVP status
+
+- Expo + React Native + TypeScript app is scaffolded
+- Training entries can be created, edited, deleted, and restored
+- Rank calculation is based on exercise, body weight, reps, age, and gender
+- Muscle group summaries and rank visualization are implemented
+- History views for latest, best, and grouped entries are available
+- Local persistence is handled with AsyncStorage
+
+## Current app structure
+
+- `App.tsx` currently shows a minimal Expo test screen
+- `src/screens/HomeScreen.tsx` contains the main FitRank MVP screen logic
+- `src/data/rankRules.ts` contains ranking and exercise rules
+- `src/data/trainingStorage.ts` contains local storage and history helpers
+
+## MVP scope
+
+- Enter age, height, body weight, and gender
+- Enter exercise, lifted weight, and repetitions
+- Calculate a strength score and rank
+- Show muscle-group-based rank summaries
+- Save and manage training history locally
+
+## Planned next steps
+
+- Connect `App.tsx` to `HomeScreen`
+- Add rest timer / pause tracking
+- Add progress trends per exercise
+- Improve onboarding and exercise selection UX
 
 ## Requirements
+
 - Node.js 20 LTS or newer
 - npm bundled with Node.js
 - Expo Go on Android or iPhone for device testing
 
 ## Local setup
-1. Install Node.js if it is not available yet.
-2. Install dependencies with `npm install`.
-3. Run the type check with `npm run typecheck`.
-4. Start the Expo development server with `npm run start`.
-5. Open the project on Android or iPhone with Expo Go.
 
-## VS Code task
-A build task named `Typecheck FitRank` is available in `.vscode/tasks.json`.
+1. Install dependencies with `npm install`.
+2. Run the type check with `npm run typecheck`.
+3. Start the Expo development server with `npm run start`.
+4. Open the project on Android or iPhone with Expo Go.
+
+## Available scripts
+
+- `npm run start` — starts Expo
+- `npm run android` — starts Expo for Android
+- `npm run ios` — starts Expo for iPhone simulator/macOS environments
+- `npm run web` — starts Expo Web
+- `npm run typecheck` — runs TypeScript without emitting files
+
+## VS Code tasks
+
+- `Typecheck FitRank`
+- `Start FitRank`
 
 ## Notes
-On the current machine, `npm` is not installed or not available in `PATH` yet. Because of that, dependency installation, compile checks, and app launch cannot run until Node.js is installed correctly.
+
+- On this machine, PowerShell can block `npm.ps1` because of execution policy.
+- Use the existing VS Code tasks or `cmd /c npm ...` if needed.

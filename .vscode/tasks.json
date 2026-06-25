@@ -4,8 +4,10 @@
 		{
 			"label": "Typecheck FitRank",
 			"type": "shell",
-			"command": "npm",
+			"command": "cmd",
 			"args": [
+				"/c",
+				"npm",
 				"run",
 				"typecheck"
 			],
@@ -14,6 +16,19 @@
 				"$tsc"
 			],
 			"group": "build"
+		},
+		{
+			"label": "Start FitRank",
+			"type": "shell",
+			"command": "cmd",
+			"args": [
+				"/c",
+				"npm",
+				"run",
+				"start"
+			],
+			"isBackground": true,
+			"problemMatcher": []
 		}
 	]
 }
