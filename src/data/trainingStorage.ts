@@ -7,6 +7,9 @@ export type TrainingEntry = LoggedExerciseEntry & {
   id: string;
   createdAt: string;
   updatedAt: string;
+  restSeconds?: number;
+  restStartedAt?: string;
+  restCompletedAt?: string;
 };
 
 export type TrainingEntryView = TrainingEntry & {
@@ -15,6 +18,7 @@ export type TrainingEntryView = TrainingEntry & {
   score: number;
   rank: RankLevel;
   oneRepMax: number;
+  restSeconds: number;
 };
 
 export type HistoryFilter = 'latest' | 'best' | 'muscle-groups';
@@ -53,7 +57,13 @@ async function saveTrainingEntries(entries: TrainingEntry[]) {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
 }
 
-export async function addTrainingEntry(entry: LoggedExerciseEntry) {
+export async function addTrainingEntry(
+  entry: LoggedExerciseEntry & {
+    restSeconds?: number;
+    restStartedAt?: string;
+    restCompletedAt?: string;
+  },
+) {
   const entries = await loadTrainingEntries();
   const timestamp = new Date().toISOString();
   const nextEntry: TrainingEntry = {
@@ -129,6 +139,7 @@ export function mapTrainingEntriesForView(
         score: result.score,
         rank: result.rank,
         oneRepMax: result.oneRepMax,
+        restSeconds: entry.restSeconds ?? 0,
       } satisfies TrainingEntryView;
     })
     .filter((entry): entry is TrainingEntryView => Boolean(entry));

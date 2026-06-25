@@ -13,6 +13,7 @@ Die App soll Trainingsleistung einfach erfassbar machen und in eine spielerische
 - Zusammenfassung nach Muskelgruppen
 - Speicherung lokaler Trainingshistorie
 - Übersicht über beste und neueste Leistungen
+- Satzpausen manuell eingeben und automatisch per Timer erfassen
 
 ## Einstiegspunkt
 
@@ -43,11 +44,14 @@ Der Screen verwaltet unter anderem:
 - gewählte Übung
 - Trainingsgewicht
 - Wiederholungen
+- geplante Satzpause in Sekunden (`restSecondsInput`)
 - ausgewählte Muskelgruppe
 - Sichtbarkeit des Detail-Modals
 - gespeicherte Trainingseinträge
 - aktiven Historienfilter
 - Bearbeitungszustand einzelner Einträge
+- Startzeitpunkt des aktiven Rest-Timers (`restTimerStartedAt`)
+- vergangene Rest-Sekunden (`elapsedRestSeconds`)
 
 ### Kernfunktionen im Screen
 

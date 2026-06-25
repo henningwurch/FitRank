@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -28,7 +28,7 @@ import {
   type TrainingEntry,
 } from '../data/trainingStorage';
 import { colors } from '../theme/colors';
-import { formatDecimal } from '../utils/format';
+import { formatDecimal, formatDuration } from '../utils/format';
 
 const fallbackRankColor = '#334155';
 
@@ -62,6 +62,7 @@ export function HomeScreen() {
   const [exerciseId, setExerciseId] = useState('barbell-bench-press');
   const [liftedWeight, setLiftedWeight] = useState('80');
   const [reps, setReps] = useState('8');
+  const [restSecondsInput, setRestSecondsInput] = useState('90');
   const [selectedCategory, setSelectedCategory] = useState<ExerciseCategory>('chest');
   const [isDetailVisible, setIsDetailVisible] = useState(false);
   const [trainingEntries, setTrainingEntries] = useState<TrainingEntry[]>([]);
@@ -69,10 +70,28 @@ export function HomeScreen() {
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [editWeight, setEditWeight] = useState('');
   const [editReps, setEditReps] = useState('');
+  const [restTimerStartedAt, setRestTimerStartedAt] = useState<number | null>(null);
+  const [elapsedRestSeconds, setElapsedRestSeconds] = useState(0);
 
   React.useEffect(() => {
     loadTrainingEntries().then(setTrainingEntries).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    if (!restTimerStartedAt) {
+      setElapsedRestSeconds(0);
+      return;
+    }
+
+    const updateElapsed = () => {
+      setElapsedRestSeconds(Math.max(0, Math.floor((Date.now() - restTimerStartedAt) / 1000)));
+    };
+
+    updateElapsed();
+    const interval = setInterval(updateElapsed, 1000);
+
+    return () => clearInterval(interval);
+  }, [restTimerStartedAt]);
 
   const result = useMemo(() => {
     const numericAge = Number(age);
@@ -129,14 +148,37 @@ export function HomeScreen() {
     return getRankPalette(summary?.rank ?? 'Unrated').background;
   };
 
+  const plannedRestSeconds = Number(restSecondsInput) || 0;
+  const restTimerActive = restTimerStartedAt !== null;
+  const remainingRestSeconds = Math.max(plannedRestSeconds - elapsedRestSeconds, 0);
+
   const handleSaveEntry = async () => {
+    const restStartedAt = restTimerStartedAt ? new Date(restTimerStartedAt).toISOString() : undefined;
+    const restCompletedAt = restTimerActive ? new Date().toISOString() : undefined;
+    const effectiveRestSeconds = restTimerActive ? elapsedRestSeconds : plannedRestSeconds;
+
     const nextEntry = await addTrainingEntry({
       exerciseId,
       liftedWeight: Number(liftedWeight),
       reps: Number(reps),
+      restSeconds: effectiveRestSeconds,
+      restStartedAt,
+      restCompletedAt,
     });
 
     setTrainingEntries((current) => [nextEntry, ...current]);
+    setRestTimerStartedAt(Date.now());
+    setElapsedRestSeconds(0);
+  };
+
+  const handleStartRestTimer = () => {
+    setRestTimerStartedAt(Date.now());
+    setElapsedRestSeconds(0);
+  };
+
+  const handleStopRestTimer = () => {
+    setRestTimerStartedAt(null);
+    setElapsedRestSeconds(0);
   };
 
   const startEditingEntry = (entryId: string, weight: number, entryReps: number) => {
@@ -213,6 +255,7 @@ export function HomeScreen() {
             <Text style={styles.historyText}>Gewicht: {formatDecimal(entry.liftedWeight)} kg</Text>
             <Text style={styles.historyText}>Wdh.: {entry.reps}</Text>
             <Text style={styles.historyText}>Score: {formatDecimal(entry.score)}</Text>
+            <Text style={styles.historyText}>Pause: {formatDuration(entry.restSeconds ?? 0)}</Text>
           </View>
         )}
 
@@ -319,11 +362,38 @@ export function HomeScreen() {
           </ScrollView>
           <InputField label="Gewicht (kg)" value={liftedWeight} onChangeText={setLiftedWeight} placeholder="z. B. 100" keyboardType="decimal-pad" />
           <InputField label="Wiederholungen" value={reps} onChangeText={setReps} placeholder="z. B. 5" keyboardType="number-pad" />
+          <InputField
+            label="Geplante Satzpause (Sek.)"
+            value={restSecondsInput}
+            onChangeText={setRestSecondsInput}
+            placeholder="z. B. 90"
+            keyboardType="number-pad"
+            helper="Kann manuell gespeichert oder automatisch durch den laufenden Timer erfasst werden."
+          />
         </View>
 
         <Pressable style={styles.primaryButton}>
           <Text style={styles.primaryButtonText}>Ranking berechnen</Text>
         </Pressable>
+        <View style={styles.restTimerCard}>
+          <View style={styles.restTimerHeader}>
+            <Text style={styles.restTimerTitle}>Satzpause</Text>
+            <Text style={styles.restTimerValue}>{formatDuration(restTimerActive ? remainingRestSeconds : plannedRestSeconds)}</Text>
+          </View>
+          <Text style={styles.restTimerMeta}>
+            {restTimerActive
+              ? `Läuft seit ${formatDuration(elapsedRestSeconds)}${remainingRestSeconds === 0 ? ' · Ziel erreicht' : ''}`
+              : `Geplante Pause: ${formatDuration(plannedRestSeconds)}`}
+          </Text>
+          <View style={styles.restTimerActions}>
+            <Pressable style={styles.restTimerButton} onPress={handleStartRestTimer}>
+              <Text style={styles.restTimerButtonText}>{restTimerActive ? 'Neu starten' : 'Timer starten'}</Text>
+            </Pressable>
+            <Pressable style={[styles.restTimerButton, styles.restTimerButtonSecondary]} onPress={handleStopRestTimer}>
+              <Text style={styles.restTimerButtonSecondaryText}>Timer stoppen</Text>
+            </Pressable>
+          </View>
+        </View>
         <Pressable style={styles.secondaryButton} onPress={handleSaveEntry}>
           <Text style={styles.secondaryButtonText}>Eintrag speichern</Text>
         </Pressable>
@@ -624,6 +694,59 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     color: colors.text,
     fontSize: 15,
+    fontWeight: '700',
+  },
+  restTimerCard: {
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 10,
+  },
+  restTimerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+  },
+  restTimerTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  restTimerValue: {
+    color: colors.secondary,
+    fontSize: 28,
+    fontWeight: '900',
+  },
+  restTimerMeta: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  restTimerActions: {
+    flexDirection: 'row',
+    gap: 10,
+    flexWrap: 'wrap',
+  },
+  restTimerButton: {
+    backgroundColor: colors.secondary,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  restTimerButtonSecondary: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  restTimerButtonText: {
+    color: '#052E16',
+    fontWeight: '800',
+  },
+  restTimerButtonSecondaryText: {
+    color: colors.text,
     fontWeight: '700',
   },
   statsRow: {
