@@ -1,0 +1,14 @@
+- [x] Verify that the copilot-instructions.md file in the .github directory is created.
+- [x] Clarify Project Requirements
+- [x] Scaffold the Project
+- [x] Customize the Project
+- [ ] Install Required Extensions
+- [ ] Compile the Project
+- [ ] Create and Run Task
+- [ ] Launch the Project
+- [ ] Ensure Documentation is Complete
+
+- Keep the app focused on a fitness ranking MVP.
+- Use React Native with Expo and TypeScript.
+- Prioritize Android and iPhone support from one codebase.
+- Keep the initial version limited to training data input and ranking.
