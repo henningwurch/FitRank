@@ -8,19 +8,27 @@ Users enter profile data and training performance to receive a simple strength-b
 
 ## Current MVP status
 
-- Expo + React Native + TypeScript app is scaffolded
+- Expo + React Native + TypeScript app is scaffolded and running
+- `App.tsx` renders `HomeScreen` directly
 - Training entries can be created, edited, deleted, and restored
 - Rank calculation is based on exercise, body weight, reps, age, and gender
 - Muscle group summaries and rank visualization are implemented
 - History views for latest, best, and grouped entries are available
 - Local persistence is handled with AsyncStorage
+- Rest timer with manual input and automatic countdown is implemented
+- Exercise rank snapshots (mixed best + latest score) are shown per exercise
 
 ## Current app structure
 
-- `App.tsx` currently shows a minimal Expo test screen
-- `src/screens/HomeScreen.tsx` contains the main FitRank MVP screen logic
-- `src/data/rankRules.ts` contains ranking and exercise rules
-- `src/data/trainingStorage.ts` contains local storage and history helpers
+- `App.tsx` — entry point, renders `HomeScreen`
+- `src/screens/HomeScreen.tsx` — main FitRank MVP screen logic
+- `src/components/InputField.tsx` — reusable labeled text input
+- `src/components/StatCard.tsx` — small metric display card
+- `src/components/MuscleBodyMap.tsx` — interactive muscle group body map
+- `src/data/rankRules.ts` — ranking rules, exercise database, scoring logic
+- `src/data/trainingStorage.ts` — local storage and history helpers
+- `src/theme/colors.ts` — central dark theme color palette
+- `src/utils/format.ts` — number and duration formatting utilities
 
 ## MVP scope
 
@@ -32,10 +40,12 @@ Users enter profile data and training performance to receive a simple strength-b
 
 ## Planned next steps
 
-- Connect `App.tsx` to `HomeScreen`
-- Add rest timer / pause tracking
-- Add progress trends per exercise
-- Improve onboarding and exercise selection UX
+- Add progress charts per exercise
+- Improve exercise selection UX (search / dropdown)
+- Onboarding flow for new users
+- Export / backup of training data
+- Push notification or vibration when rest timer expires
+- Optional AI coach or exercise recommendations
 
 ## Requirements
 

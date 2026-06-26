@@ -4,6 +4,8 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
   TextInput,
   StyleSheet,
   Text,
@@ -60,6 +62,8 @@ export function HomeScreen() {
   const [bodyWeight, setBodyWeight] = useState('80');
   const [gender, setGender] = useState<GenderProfile>('male');
   const [exerciseId, setExerciseId] = useState('barbell-bench-press');
+  const [exerciseSearch, setExerciseSearch] = useState('');
+  const [exerciseScrollProgress, setExerciseScrollProgress] = useState(0);
   const [liftedWeight, setLiftedWeight] = useState('80');
   const [reps, setReps] = useState('8');
   const [restSecondsInput, setRestSecondsInput] = useState('90');
@@ -111,6 +115,20 @@ export function HomeScreen() {
 
   const selectedExercise = getExerciseById(exerciseId);
   const exercisePreview = exerciseOptions.slice(0, 8).map((item) => item.label).join(' • ');
+  const filteredExerciseOptions = useMemo(() => {
+    const normalizedQuery = exerciseSearch.trim().toLowerCase();
+
+    if (!normalizedQuery) {
+      return exerciseOptions;
+    }
+
+    return exerciseOptions.filter((item) => {
+      const exercise = getExerciseById(item.value);
+      const haystack = [item.label, item.category, exercise?.type].filter(Boolean).join(' ').toLowerCase();
+
+      return haystack.includes(normalizedQuery);
+    });
+  }, [exerciseSearch]);
   const muscleGroupSummaries = useMemo(
     () =>
       calculateMuscleGroupSummaries(trainingEntries.length > 0 ? trainingEntries : demoLoggedEntries, {
@@ -137,6 +155,14 @@ export function HomeScreen() {
   const selectedSummary = muscleGroupSummaries.find((summary) => summary.category === selectedCategory) ?? muscleGroupSummaries[0];
   const selectedDetail = muscleGroupDetails[selectedCategory];
   const selectedPalette = getRankPalette(selectedSummary?.rank ?? 'Unrated');
+
+  const handleExerciseScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    const maxScroll = Math.max(contentSize.width - layoutMeasurement.width, 1);
+    const progress = Math.min(Math.max(contentOffset.x / maxScroll, 0), 1);
+
+    setExerciseScrollProgress(progress);
+  };
 
   const openCategoryDetail = (category: ExerciseCategory) => {
     setSelectedCategory(category);
@@ -333,10 +359,10 @@ export function HomeScreen() {
         <View style={styles.formGrid}>
           <InputField
             label="Übung"
-            value={selectedExercise?.name ?? ''}
-            onChangeText={() => undefined}
-            placeholder="Übung auswählen"
-            helper={`Startauswahl aus mehreren Muskelgruppen. Beispiele: ${exercisePreview}`}
+            value={exerciseSearch}
+            onChangeText={setExerciseSearch}
+            placeholder="Nach Übung suchen"
+            helper={`Suche nach Name, Muskelgruppe oder Typ. Beispiele: ${exercisePreview}`}
           />
           <TextInput
             value={exerciseId}
@@ -345,21 +371,41 @@ export function HomeScreen() {
             placeholderTextColor={colors.textMuted}
             style={styles.hiddenInput}
           />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.exerciseChips}>
-            {exerciseOptions.map((item) => {
+          <View style={styles.exerciseSliderHeader}>
+            <Text style={styles.exerciseSliderLabel}>Übungen wischen</Text>
+            <Text style={styles.exerciseSliderMeta}>
+              {filteredExerciseOptions.length} Treffer · {selectedExercise?.name ?? 'Keine Übung gewählt'}
+            </Text>
+          </View>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.exerciseChips}
+            onScroll={handleExerciseScroll}
+            scrollEventThrottle={16}
+          >
+            {filteredExerciseOptions.map((item) => {
               const active = item.value === exerciseId;
 
               return (
                 <Pressable
                   key={item.value}
                   style={[styles.exerciseChip, active ? styles.exerciseChipActive : null]}
-                  onPress={() => setExerciseId(item.value)}
+                  onPress={() => {
+                    setExerciseId(item.value);
+                    setExerciseSearch(item.label);
+                  }}
                 >
                   <Text style={[styles.exerciseChipText, active ? styles.exerciseChipTextActive : null]}>{item.label}</Text>
                 </Pressable>
               );
             })}
           </ScrollView>
+          <View style={styles.exerciseSliderTrack}>
+            <View style={[styles.exerciseSliderThumb, { marginLeft: `${exerciseScrollProgress * 72}%` }]} />
+          </View>
+          {filteredExerciseOptions.length === 0 ? <Text style={styles.emptySearchText}>Keine Übung gefunden. Probiere z. B. chest, row oder machine.</Text> : null}
           <InputField label="Gewicht (kg)" value={liftedWeight} onChangeText={setLiftedWeight} placeholder="z. B. 100" keyboardType="decimal-pad" />
           <InputField label="Wiederholungen" value={reps} onChangeText={setReps} placeholder="z. B. 5" keyboardType="number-pad" />
           <InputField
@@ -648,6 +694,23 @@ const styles = StyleSheet.create({
   hiddenInput: {
     display: 'none',
   },
+  exerciseSliderHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+  },
+  exerciseSliderLabel: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  exerciseSliderMeta: {
+    color: colors.textMuted,
+    fontSize: 12,
+    flexShrink: 1,
+    textAlign: 'right',
+  },
   exerciseChips: {
     gap: 10,
     paddingRight: 12,
@@ -670,6 +733,26 @@ const styles = StyleSheet.create({
   },
   exerciseChipTextActive: {
     color: colors.text,
+  },
+  exerciseSliderTrack: {
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  exerciseSliderThumb: {
+    width: '28%',
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: colors.primary,
+  },
+  emptySearchText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: -4,
   },
   primaryButton: {
     marginTop: 4,
