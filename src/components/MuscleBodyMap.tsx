@@ -13,8 +13,8 @@ type MuscleBodyMapProps = {
 };
 
 // Card size is fixed for all zones
-const CARD_W = 96;
-const CARD_H = 88;
+const CARD_W = 82;
+const CARD_H = 74;
 
 // Body canvas dimensions
 const BODY_W = 240;
@@ -22,21 +22,21 @@ const BODY_H = 520;
 
 // Front: anchor positions (center of muscle group on the figure)
 const frontLayout: { category: ExerciseCategory; label: string; cx: number; cy: number }[] = [
-  { category: 'shoulders', label: 'Schultern', cx: 120, cy: 102 },
-  { category: 'chest',     label: 'Brust',     cx: 120, cy: 162 },
-  { category: 'abs',       label: 'Bauch',     cx: 120, cy: 228 },
-  { category: 'biceps',    label: 'Bizeps',    cx: 38, cy: 176 },
-  { category: 'triceps',   label: 'Trizeps',   cx: 202, cy: 176 },
-  { category: 'legs',      label: 'Beine',     cx: 120, cy: 382 },
+  { category: 'shoulders', label: 'Schultern', cx: 120, cy: 98 },
+  { category: 'chest',     label: 'Brust',     cx: 120, cy: 158 },
+  { category: 'abs',       label: 'Bauch',     cx: 120, cy: 232 },
+  { category: 'biceps',    label: 'Bizeps',    cx: 42, cy: 186 },
+  { category: 'triceps',   label: 'Trizeps',   cx: 198, cy: 186 },
+  { category: 'legs',      label: 'Beine',     cx: 120, cy: 392 },
 ];
 
 // Back: anchor positions
 const backLayout: { category: ExerciseCategory; label: string; cx: number; cy: number }[] = [
-  { category: 'shoulders', label: 'Schultern', cx: 120, cy: 102 },
-  { category: 'back',      label: 'Rücken',    cx: 120, cy: 178 },
-  { category: 'biceps',    label: 'Bizeps',    cx: 38, cy: 176 },
-  { category: 'triceps',   label: 'Trizeps',   cx: 202, cy: 176 },
-  { category: 'legs',      label: 'Beine',     cx: 120, cy: 382 },
+  { category: 'shoulders', label: 'Schultern', cx: 120, cy: 98 },
+  { category: 'back',      label: 'Rücken',    cx: 120, cy: 182 },
+  { category: 'biceps',    label: 'Bizeps',    cx: 42, cy: 186 },
+  { category: 'triceps',   label: 'Trizeps',   cx: 198, cy: 186 },
+  { category: 'legs',      label: 'Beine',     cx: 120, cy: 392 },
 ];
 
 function getRankCardStyle(rank?: string) {
@@ -80,6 +80,7 @@ export function MuscleBodyMap({ title, side, summaries, activeCategory, onSelect
       <View style={styles.bodyCard}>
         <View style={styles.paperTexture} />
         <View style={styles.bodyGlow} />
+        <View style={styles.bodyFrame} />
         <View style={styles.head} />
         <View style={styles.neck} />
         <View style={[styles.shoulderCap, styles.shoulderCapLeft]} />
@@ -109,10 +110,15 @@ export function MuscleBodyMap({ title, side, summaries, activeCategory, onSelect
             <View style={[styles.abBlock, styles.abBlockRightBottom]} />
             <View style={[styles.oblique, styles.obliqueLeft]} />
             <View style={[styles.oblique, styles.obliqueRight]} />
+            <View style={[styles.serratus, styles.serratusLeftTop]} />
+            <View style={[styles.serratus, styles.serratusLeftBottom]} />
+            <View style={[styles.serratus, styles.serratusRightTop]} />
+            <View style={[styles.serratus, styles.serratusRightBottom]} />
           </>
         )}
         <View style={styles.waist} />
         <View style={styles.hip} />
+        <View style={styles.pelvisLine} />
         <View style={[styles.forearm, styles.forearmLeft]} />
         <View style={[styles.forearm, styles.forearmRight]} />
         <View style={[styles.hand, styles.handLeft]} />
@@ -127,6 +133,8 @@ export function MuscleBodyMap({ title, side, summaries, activeCategory, onSelect
         <View style={[styles.foot, styles.footRight]} />
         <View style={[styles.leg, styles.legLeft]} />
         <View style={[styles.leg, styles.legRight]} />
+        <View style={[styles.knee, styles.kneeLeft]} />
+        <View style={[styles.knee, styles.kneeRight]} />
         <View style={[styles.thighLine, styles.thighLineLeft]} />
         <View style={[styles.thighLine, styles.thighLineRight]} />
 
@@ -149,6 +157,7 @@ export function MuscleBodyMap({ title, side, summaries, activeCategory, onSelect
                   height: CARD_H,
                   backgroundColor: getCategoryColor(item.category),
                   borderColor: active ? '#FFFFFF' : rankCard.edge,
+                  shadowColor: rankCard.edge,
                 },
                 active ? styles.zoneActive : null,
               ]}
@@ -198,6 +207,16 @@ const styles = StyleSheet.create({
   paperTexture: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255, 248, 235, 0.55)',
+  },
+  bodyFrame: {
+    position: 'absolute',
+    top: 18,
+    left: 18,
+    right: 18,
+    bottom: 18,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: 'rgba(140, 102, 72, 0.18)',
   },
   bodyGlow: {
     position: 'absolute',
@@ -389,6 +408,33 @@ const styles = StyleSheet.create({
     right: 58,
     transform: [{ rotate: '-16deg' }],
   },
+  serratus: {
+    position: 'absolute',
+    width: 16,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: '#A85E3A',
+  },
+  serratusLeftTop: {
+    top: 176,
+    left: 80,
+    transform: [{ rotate: '-18deg' }],
+  },
+  serratusLeftBottom: {
+    top: 192,
+    left: 78,
+    transform: [{ rotate: '-18deg' }],
+  },
+  serratusRightTop: {
+    top: 176,
+    right: 80,
+    transform: [{ rotate: '18deg' }],
+  },
+  serratusRightBottom: {
+    top: 192,
+    right: 78,
+    transform: [{ rotate: '18deg' }],
+  },
   waist: {
     position: 'absolute',
     top: 238,
@@ -406,6 +452,14 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 22,
     backgroundColor: '#B46E4A',
+  },
+  pelvisLine: {
+    position: 'absolute',
+    top: 304,
+    left: (BODY_W - 46) / 2,
+    width: 46,
+    height: 2,
+    backgroundColor: 'rgba(122, 62, 31, 0.3)',
   },
   arm: {
     position: 'absolute',
@@ -477,6 +531,20 @@ const styles = StyleSheet.create({
   legRight: {
     right: 74,
   },
+  knee: {
+    position: 'absolute',
+    top: 384,
+    width: 18,
+    height: 18,
+    borderRadius: 999,
+    backgroundColor: '#B46E4A',
+  },
+  kneeLeft: {
+    left: 84,
+  },
+  kneeRight: {
+    right: 84,
+  },
   calf: {
     position: 'absolute',
     top: 392,
@@ -521,13 +589,16 @@ const styles = StyleSheet.create({
   zone: {
     position: 'absolute',
     borderRadius: 18,
-    borderWidth: 2,
+    borderWidth: 1.5,
     justifyContent: 'flex-start',
     alignItems: 'center',
-    paddingHorizontal: 7,
-    paddingVertical: 7,
-    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 5,
+    gap: 3,
     overflow: 'hidden',
+    shadowOpacity: 0.14,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 4 },
   },
   zoneActive: {
     borderColor: '#FFFFFF',
@@ -537,19 +608,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 8,
   },
-  zoneLabel: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
-    textAlign: 'center',
-    letterSpacing: 0.3,
-  },
   zoneTopTrim: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    gap: 6,
-    marginBottom: 2,
+    gap: 5,
+    marginBottom: 1,
   },
   zoneTrimLine: {
     flex: 1,
@@ -557,28 +621,38 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.18)',
   },
   zoneTrimDot: {
-    width: 6,
-    height: 6,
+    width: 5,
+    height: 5,
     borderRadius: 999,
   },
   zoneRankCard: {
     width: '100%',
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
+    paddingHorizontal: 4,
+    paddingVertical: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 3,
   },
   zoneRune: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '900',
   },
   zoneRankText: {
     color: '#E2E8F0',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '800',
+  },
+  zoneLabel: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '900',
+    textAlign: 'center',
+    letterSpacing: 0.2,
+    textShadowColor: 'rgba(15, 23, 42, 0.35)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
 });

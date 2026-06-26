@@ -397,6 +397,11 @@ function getExerciseImportance(exercise: ExerciseDefinition) {
       'triceps-pushdown': 1.03,
       'cable-overhead-extension': 1.01,
     },
+    abs: {
+      crunch: 1.02,
+      'hanging-leg-raise': 1.08,
+      plank: 1.04,
+    },
   };
 
   return byCategory[exercise.category][exercise.id] ?? 1;
