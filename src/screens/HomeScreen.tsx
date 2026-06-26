@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   NativeSyntheticEvent,
@@ -74,6 +76,12 @@ export function HomeScreen() {
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [editWeight, setEditWeight] = useState('');
   const [editReps, setEditReps] = useState('');
+  const [isSavingEntry, setIsSavingEntry] = useState(false);
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [isStartingTimer, setIsStartingTimer] = useState(false);
+  const [pendingDeleteEntryId, setPendingDeleteEntryId] = useState<string | null>(null);
+  const [pendingSaveEditId, setPendingSaveEditId] = useState<string | null>(null);
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [restTimerStartedAt, setRestTimerStartedAt] = useState<number | null>(null);
   const [elapsedRestSeconds, setElapsedRestSeconds] = useState(0);
 
@@ -114,21 +122,36 @@ export function HomeScreen() {
   }, [age, bodyWeight, exerciseId, gender, liftedWeight, reps]);
 
   const selectedExercise = getExerciseById(exerciseId);
-  const exercisePreview = exerciseOptions.slice(0, 8).map((item) => item.label).join(' • ');
+  const categoryOptions = useMemo(
+    () => [
+      { label: 'Brust', value: 'chest' as ExerciseCategory },
+      { label: 'Rücken', value: 'back' as ExerciseCategory },
+      { label: 'Schultern', value: 'shoulders' as ExerciseCategory },
+      { label: 'Beine', value: 'legs' as ExerciseCategory },
+      { label: 'Bizeps', value: 'biceps' as ExerciseCategory },
+      { label: 'Trizeps', value: 'triceps' as ExerciseCategory },
+    ],
+    [],
+  );
+  const categoryExerciseOptions = useMemo(
+    () => exerciseOptions.filter((item) => item.category === selectedCategory),
+    [selectedCategory],
+  );
+  const exercisePreview = categoryExerciseOptions.slice(0, 6).map((item) => item.label).join(' • ');
   const filteredExerciseOptions = useMemo(() => {
     const normalizedQuery = exerciseSearch.trim().toLowerCase();
 
     if (!normalizedQuery) {
-      return exerciseOptions;
+      return categoryExerciseOptions;
     }
 
-    return exerciseOptions.filter((item) => {
+    return categoryExerciseOptions.filter((item) => {
       const exercise = getExerciseById(item.value);
       const haystack = [item.label, item.category, exercise?.type].filter(Boolean).join(' ').toLowerCase();
 
       return haystack.includes(normalizedQuery);
     });
-  }, [exerciseSearch]);
+  }, [categoryExerciseOptions, exerciseSearch]);
   const muscleGroupSummaries = useMemo(
     () =>
       calculateMuscleGroupSummaries(trainingEntries.length > 0 ? trainingEntries : demoLoggedEntries, {
@@ -153,8 +176,42 @@ export function HomeScreen() {
   const rankSnapshots = useMemo(() => getExerciseRankSnapshots(trainingEntries, historyProfile), [historyProfile, trainingEntries]);
   const activeSnapshot = rankSnapshots.find((entry) => entry.exerciseId === exerciseId);
   const selectedSummary = muscleGroupSummaries.find((summary) => summary.category === selectedCategory) ?? muscleGroupSummaries[0];
-  const selectedDetail = muscleGroupDetails[selectedCategory];
+  const selectedDetail = muscleGroupDetails[selectedCategory] ?? muscleGroupDetails[selectedSummary?.category ?? 'chest'];
   const selectedPalette = getRankPalette(selectedSummary?.rank ?? 'Unrated');
+  const selectedExerciseIndex = Math.max(
+    filteredExerciseOptions.findIndex((item) => item.value === exerciseId),
+    0,
+  );
+
+  useEffect(() => {
+    const nextExercise = categoryExerciseOptions[0];
+
+    if (!nextExercise) {
+      setExerciseId('');
+      setExerciseSearch('');
+      setExerciseScrollProgress(0);
+      return;
+    }
+
+    const exerciseStillExists = categoryExerciseOptions.some((item) => item.value === exerciseId);
+
+    if (!exerciseStillExists) {
+      setExerciseId(nextExercise.value);
+      setExerciseSearch(nextExercise.label);
+      setExerciseScrollProgress(0);
+    }
+  }, [categoryExerciseOptions, exerciseId]);
+
+  useEffect(() => {
+    if (filteredExerciseOptions.length <= 1) {
+      setExerciseScrollProgress(0);
+      return;
+    }
+
+    const currentIndex = filteredExerciseOptions.findIndex((item) => item.value === exerciseId);
+    const safeIndex = currentIndex >= 0 ? currentIndex : 0;
+    setExerciseScrollProgress(safeIndex / (filteredExerciseOptions.length - 1));
+  }, [exerciseId, filteredExerciseOptions]);
 
   const handleExerciseScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
@@ -162,6 +219,39 @@ export function HomeScreen() {
     const progress = Math.min(Math.max(contentOffset.x / maxScroll, 0), 1);
 
     setExerciseScrollProgress(progress);
+  };
+
+  const handleExerciseStep = (direction: 'previous' | 'next') => {
+    if (filteredExerciseOptions.length === 0) {
+      return;
+    }
+
+    const nextIndex = direction === 'next'
+      ? Math.min(selectedExerciseIndex + 1, filteredExerciseOptions.length - 1)
+      : Math.max(selectedExerciseIndex - 1, 0);
+
+    const nextExercise = filteredExerciseOptions[nextIndex];
+
+    if (!nextExercise) {
+      return;
+    }
+
+    if (nextExercise.value === exerciseId) {
+      return;
+    }
+
+    setExerciseId(nextExercise.value);
+    setExerciseSearch('');
+  };
+
+  const handleSelectCategory = (category: ExerciseCategory) => {
+    setSelectedCategory(category);
+    setExerciseSearch('');
+  };
+
+  const handleSelectExercise = (nextExerciseId: string) => {
+    setExerciseId(nextExerciseId);
+    setExerciseSearch('');
   };
 
   const openCategoryDetail = (category: ExerciseCategory) => {
@@ -178,33 +268,91 @@ export function HomeScreen() {
   const restTimerActive = restTimerStartedAt !== null;
   const remainingRestSeconds = Math.max(plannedRestSeconds - elapsedRestSeconds, 0);
 
+  const showFeedback = (message: string) => {
+    setFeedbackMessage(message);
+    setTimeout(() => setFeedbackMessage(null), 2200);
+  };
+
+  const validateEntryInput = (weightValue: string, repsValue: string) => {
+    const numericWeight = Number(weightValue);
+    const numericReps = Number(repsValue);
+
+    if (!exerciseId) {
+      Alert.alert('Übung fehlt', 'Bitte wähle zuerst eine Übung aus.');
+      return null;
+    }
+
+    if (!Number.isFinite(numericWeight) || numericWeight <= 0) {
+      Alert.alert('Ungültiges Gewicht', 'Bitte gib ein Gewicht größer als 0 ein.');
+      return null;
+    }
+
+    if (!Number.isFinite(numericReps) || numericReps <= 0) {
+      Alert.alert('Ungültige Wiederholungen', 'Bitte gib Wiederholungen größer als 0 ein.');
+      return null;
+    }
+
+    return { numericWeight, numericReps };
+  };
+
+  const handleCalculateRank = async () => {
+    const validated = validateEntryInput(liftedWeight, reps);
+
+    if (!validated || isCalculating) {
+      return;
+    }
+
+    setIsCalculating(true);
+    showFeedback(`Rang berechnet: ${result.rank}`);
+    setTimeout(() => setIsCalculating(false), 220);
+  };
+
   const handleSaveEntry = async () => {
+    const validated = validateEntryInput(liftedWeight, reps);
+
+    if (!validated || isSavingEntry) {
+      return;
+    }
+
+    setIsSavingEntry(true);
+
     const restStartedAt = restTimerStartedAt ? new Date(restTimerStartedAt).toISOString() : undefined;
     const restCompletedAt = restTimerActive ? new Date().toISOString() : undefined;
     const effectiveRestSeconds = restTimerActive ? elapsedRestSeconds : plannedRestSeconds;
 
-    const nextEntry = await addTrainingEntry({
-      exerciseId,
-      liftedWeight: Number(liftedWeight),
-      reps: Number(reps),
-      restSeconds: effectiveRestSeconds,
-      restStartedAt,
-      restCompletedAt,
-    });
+    try {
+      const nextEntry = await addTrainingEntry({
+        exerciseId,
+        liftedWeight: validated.numericWeight,
+        reps: validated.numericReps,
+        restSeconds: effectiveRestSeconds,
+        restStartedAt,
+        restCompletedAt,
+      });
 
-    setTrainingEntries((current) => [nextEntry, ...current]);
-    setRestTimerStartedAt(Date.now());
-    setElapsedRestSeconds(0);
+      setTrainingEntries((current) => [nextEntry, ...current]);
+      setRestTimerStartedAt(Date.now());
+      setElapsedRestSeconds(0);
+      showFeedback('Eintrag gespeichert');
+    } catch {
+      Alert.alert('Speichern fehlgeschlagen', 'Der Eintrag konnte nicht gespeichert werden.');
+    } finally {
+      setIsSavingEntry(false);
+    }
   };
 
   const handleStartRestTimer = () => {
+    setIsStartingTimer(true);
     setRestTimerStartedAt(Date.now());
     setElapsedRestSeconds(0);
+    showFeedback(restTimerActive ? 'Timer neu gestartet' : 'Timer gestartet');
+    setTimeout(() => setIsStartingTimer(false), 180);
   };
 
   const handleStopRestTimer = () => {
     setRestTimerStartedAt(null);
     setElapsedRestSeconds(0);
+    showFeedback('Timer gestoppt');
   };
 
   const startEditingEntry = (entryId: string, weight: number, entryReps: number) => {
@@ -214,47 +362,73 @@ export function HomeScreen() {
   };
 
   const handleSaveEdit = async (entryId: string, exerciseEntryId: string) => {
-    const nextEntries = await updateTrainingEntry(entryId, {
-      exerciseId: exerciseEntryId,
-      liftedWeight: Number(editWeight),
-      reps: Number(editReps),
-    });
+    const validated = validateEntryInput(editWeight, editReps);
 
-    setTrainingEntries(nextEntries);
-    setEditingEntryId(null);
-    setEditWeight('');
-    setEditReps('');
+    if (!validated || pendingSaveEditId) {
+      return;
+    }
+
+    setPendingSaveEditId(entryId);
+
+    try {
+      const nextEntries = await updateTrainingEntry(entryId, {
+        exerciseId: exerciseEntryId,
+        liftedWeight: validated.numericWeight,
+        reps: validated.numericReps,
+      });
+
+      setTrainingEntries(nextEntries);
+      setEditingEntryId(null);
+      setEditWeight('');
+      setEditReps('');
+      showFeedback('Eintrag aktualisiert');
+    } catch {
+      Alert.alert('Bearbeiten fehlgeschlagen', 'Der Eintrag konnte nicht aktualisiert werden.');
+    } finally {
+      setPendingSaveEditId(null);
+    }
   };
 
-  const handleDeleteEntry = (entryId: string) => {
-    Alert.alert('Eintrag löschen', 'Willst du diesen Eintrag wirklich löschen?', [
-      { text: 'Abbrechen', style: 'cancel' },
-      {
-        text: 'Löschen',
-        style: 'destructive',
-        onPress: async () => {
-          const { nextEntries, deletedEntry } = await deleteTrainingEntry(entryId);
-          setTrainingEntries(nextEntries);
+  const handleDeleteEntry = async (entryId: string) => {
+    if (pendingDeleteEntryId) {
+      return;
+    }
 
-          if (deletedEntry) {
-            Alert.alert('Eintrag gelöscht', 'Der Eintrag wurde entfernt.', [
-              {
-                text: 'Rückgängig',
-                onPress: async () => {
-                  const restoredEntries = await restoreTrainingEntry(deletedEntry);
-                  setTrainingEntries(restoredEntries);
-                },
-              },
-              { text: 'OK' },
-            ]);
-          }
+    setPendingDeleteEntryId(entryId);
+
+    try {
+      const { nextEntries, deletedEntry } = await deleteTrainingEntry(entryId);
+
+      if (!deletedEntry) {
+        Alert.alert('Eintrag nicht gefunden', 'Der Eintrag konnte nicht gelöscht werden.');
+        return;
+      }
+
+      setTrainingEntries(nextEntries);
+      showFeedback('Eintrag gelöscht · Rückgängig verfügbar');
+
+      Alert.alert('Eintrag gelöscht', 'Der Eintrag wurde entfernt. Möchtest du ihn wiederherstellen?', [
+        {
+          text: 'Rückgängig',
+          onPress: async () => {
+            const restoredEntries = await restoreTrainingEntry(deletedEntry);
+            setTrainingEntries(restoredEntries);
+            showFeedback('Eintrag wiederhergestellt');
+          },
         },
-      },
-    ]);
+        { text: 'OK' },
+      ]);
+    } catch {
+      Alert.alert('Löschen fehlgeschlagen', 'Der Eintrag konnte nicht gelöscht werden.');
+    } finally {
+      setPendingDeleteEntryId(null);
+    }
   };
 
   const renderHistoryEntry = (entry: (typeof historyEntries)[number]) => {
     const isEditing = editingEntryId === entry.id;
+    const isDeleting = pendingDeleteEntryId === entry.id;
+    const isSavingEdit = pendingSaveEditId === entry.id;
 
     return (
       <View key={entry.id} style={styles.historyCard}>
@@ -288,20 +462,31 @@ export function HomeScreen() {
         <View style={styles.historyActions}>
           {isEditing ? (
             <>
-              <Pressable style={styles.historyActionButton} onPress={() => handleSaveEdit(entry.id, entry.exerciseId)}>
-                <Text style={styles.historyActionPrimary}>Speichern</Text>
+              <Pressable
+                style={({ pressed }) => [styles.historyActionButton, styles.historyActionButtonPrimary, pressed ? styles.pressableScale : null]}
+                onPress={() => handleSaveEdit(entry.id, entry.exerciseId)}
+                disabled={isSavingEdit}
+              >
+                {isSavingEdit ? <ActivityIndicator color="#052E16" /> : <Text style={styles.historyActionPrimary}>Speichern</Text>}
               </Pressable>
-              <Pressable style={styles.historyActionButton} onPress={() => setEditingEntryId(null)}>
+              <Pressable style={({ pressed }) => [styles.historyActionButton, pressed ? styles.pressableScale : null]} onPress={() => setEditingEntryId(null)}>
                 <Text style={styles.historyActionText}>Abbrechen</Text>
               </Pressable>
             </>
           ) : (
             <>
-              <Pressable style={styles.historyActionButton} onPress={() => startEditingEntry(entry.id, entry.liftedWeight, entry.reps)}>
+              <Pressable
+                style={({ pressed }) => [styles.historyActionButton, pressed ? styles.pressableScale : null]}
+                onPress={() => startEditingEntry(entry.id, entry.liftedWeight, entry.reps)}
+              >
                 <Text style={styles.historyActionText}>Bearbeiten</Text>
               </Pressable>
-              <Pressable style={styles.historyActionButton} onPress={() => handleDeleteEntry(entry.id)}>
-                <Text style={styles.historyActionDanger}>Löschen</Text>
+              <Pressable
+                style={({ pressed }) => [styles.historyActionButton, styles.historyActionButtonDanger, pressed ? styles.pressableScale : null]}
+                onPress={() => handleDeleteEntry(entry.id)}
+                disabled={isDeleting}
+              >
+                {isDeleting ? <ActivityIndicator color="#FEE2E2" /> : <Text style={styles.historyActionDanger}>Löschen</Text>}
               </Pressable>
             </>
           )}
@@ -357,12 +542,30 @@ export function HomeScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Trainingsdaten</Text>
         <View style={styles.formGrid}>
+          <View style={styles.categoryPickerWrap}>
+            <Text style={styles.inputLabel}>Muskelgruppe</Text>
+            <View style={styles.categoryPickerRow}>
+              {categoryOptions.map((option) => {
+                const active = selectedCategory === option.value;
+
+                return (
+                  <Pressable
+                    key={option.value}
+                    style={({ pressed }) => [styles.categoryChip, active ? styles.categoryChipActive : null, pressed ? styles.pressableScale : null]}
+                    onPress={() => handleSelectCategory(option.value)}
+                  >
+                    <Text style={[styles.categoryChipText, active ? styles.categoryChipTextActive : null]}>{option.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
           <InputField
-            label="Übung"
+            label="Übung suchen"
             value={exerciseSearch}
             onChangeText={setExerciseSearch}
-            placeholder="Nach Übung suchen"
-            helper={`Suche nach Name, Muskelgruppe oder Typ. Beispiele: ${exercisePreview}`}
+            placeholder="Nach Übung in der Muskelgruppe suchen"
+            helper={`Erst Muskelgruppe wählen, dann Übung. Beispiele: ${exercisePreview || 'keine Übungen verfügbar'}`}
           />
           <TextInput
             value={exerciseId}
@@ -374,8 +577,27 @@ export function HomeScreen() {
           <View style={styles.exerciseSliderHeader}>
             <Text style={styles.exerciseSliderLabel}>Übungen wischen</Text>
             <Text style={styles.exerciseSliderMeta}>
-              {filteredExerciseOptions.length} Treffer · {selectedExercise?.name ?? 'Keine Übung gewählt'}
+              {filteredExerciseOptions.length} Übungen · {selectedExercise?.name ?? 'Keine Übung gewählt'}
             </Text>
+          </View>
+          <View style={styles.exerciseMouseControls}>
+            <Pressable
+              style={({ pressed }) => [styles.exerciseArrowButton, pressed ? styles.pressableScale : null]}
+              onPress={() => handleExerciseStep('previous')}
+              disabled={selectedExerciseIndex === 0}
+            >
+              <Text style={styles.exerciseArrowText}>← Zurück</Text>
+            </Pressable>
+            <Text style={styles.exerciseMouseHint}>
+              {Platform.OS === 'web' ? 'Mit Maus klicken oder mit den Pfeilen wechseln' : 'Wische oder nutze die Pfeile'}
+            </Text>
+            <Pressable
+              style={({ pressed }) => [styles.exerciseArrowButton, pressed ? styles.pressableScale : null]}
+              onPress={() => handleExerciseStep('next')}
+              disabled={selectedExerciseIndex >= filteredExerciseOptions.length - 1}
+            >
+              <Text style={styles.exerciseArrowText}>Weiter →</Text>
+            </Pressable>
           </View>
           <ScrollView
             horizontal
@@ -392,10 +614,7 @@ export function HomeScreen() {
                 <Pressable
                   key={item.value}
                   style={[styles.exerciseChip, active ? styles.exerciseChipActive : null]}
-                  onPress={() => {
-                    setExerciseId(item.value);
-                    setExerciseSearch(item.label);
-                  }}
+                  onPress={() => handleSelectExercise(item.value)}
                 >
                   <Text style={[styles.exerciseChipText, active ? styles.exerciseChipTextActive : null]}>{item.label}</Text>
                 </Pressable>
@@ -418,8 +637,12 @@ export function HomeScreen() {
           />
         </View>
 
-        <Pressable style={styles.primaryButton}>
-          <Text style={styles.primaryButtonText}>Ranking berechnen</Text>
+        <Pressable
+          style={({ pressed }) => [styles.primaryButton, pressed || isCalculating ? styles.pressableScale : null, isCalculating ? styles.primaryButtonDisabled : null]}
+          onPress={handleCalculateRank}
+          disabled={isCalculating}
+        >
+          {isCalculating ? <ActivityIndicator color="#052E16" /> : <Text style={styles.primaryButtonText}>Ranking berechnen</Text>}
         </Pressable>
         <View style={styles.restTimerCard}>
           <View style={styles.restTimerHeader}>
@@ -432,17 +655,25 @@ export function HomeScreen() {
               : `Geplante Pause: ${formatDuration(plannedRestSeconds)}`}
           </Text>
           <View style={styles.restTimerActions}>
-            <Pressable style={styles.restTimerButton} onPress={handleStartRestTimer}>
+            <Pressable style={({ pressed }) => [styles.restTimerButton, pressed || isStartingTimer ? styles.pressableScale : null]} onPress={handleStartRestTimer}>
               <Text style={styles.restTimerButtonText}>{restTimerActive ? 'Neu starten' : 'Timer starten'}</Text>
             </Pressable>
-            <Pressable style={[styles.restTimerButton, styles.restTimerButtonSecondary]} onPress={handleStopRestTimer}>
+            <Pressable
+              style={({ pressed }) => [styles.restTimerButton, styles.restTimerButtonSecondary, pressed ? styles.pressableScale : null]}
+              onPress={handleStopRestTimer}
+            >
               <Text style={styles.restTimerButtonSecondaryText}>Timer stoppen</Text>
             </Pressable>
           </View>
         </View>
-        <Pressable style={styles.secondaryButton} onPress={handleSaveEntry}>
-          <Text style={styles.secondaryButtonText}>Eintrag speichern</Text>
+        <Pressable
+          style={({ pressed }) => [styles.secondaryButton, pressed || isSavingEntry ? styles.pressableScale : null, isSavingEntry ? styles.secondaryButtonDisabled : null]}
+          onPress={handleSaveEntry}
+          disabled={isSavingEntry}
+        >
+          {isSavingEntry ? <ActivityIndicator color={colors.text} /> : <Text style={styles.secondaryButtonText}>Eintrag speichern</Text>}
         </Pressable>
+        {feedbackMessage ? <Text style={styles.feedbackText}>{feedbackMessage}</Text> : null}
       </View>
 
       <View style={styles.statsRow}>
@@ -659,6 +890,33 @@ const styles = StyleSheet.create({
   formGrid: {
     gap: 14,
   },
+  categoryPickerWrap: {
+    gap: 10,
+  },
+  categoryPickerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  categoryChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  categoryChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  categoryChipText: {
+    color: colors.text,
+    fontWeight: '700',
+  },
+  categoryChipTextActive: {
+    color: colors.background,
+  },
   inputLabel: {
     color: colors.text,
     fontSize: 14,
@@ -699,6 +957,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 12,
+  },
+  exerciseMouseControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    flexWrap: 'wrap',
+  },
+  exerciseArrowButton: {
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minWidth: 96,
+    alignItems: 'center',
+  },
+  exerciseArrowText: {
+    color: colors.text,
+    fontWeight: '700',
+  },
+  exerciseMouseHint: {
+    color: colors.textMuted,
+    fontSize: 12,
+    flex: 1,
+    textAlign: 'center',
   },
   exerciseSliderLabel: {
     color: colors.text,
@@ -761,6 +1046,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
+  primaryButtonDisabled: {
+    opacity: 0.78,
+  },
   primaryButtonText: {
     color: '#052E16',
     fontSize: 15,
@@ -774,10 +1062,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  secondaryButtonDisabled: {
+    opacity: 0.72,
+  },
   secondaryButtonText: {
     color: colors.text,
     fontSize: 15,
     fontWeight: '700',
+  },
+  feedbackText: {
+    color: colors.secondary,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   restTimerCard: {
     backgroundColor: colors.surfaceAlt,
@@ -951,24 +1248,39 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   historyActionButton: {
+    minWidth: 110,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 12,
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historyActionButtonPrimary: {
+    backgroundColor: colors.secondary,
+    borderColor: colors.secondary,
+  },
+  historyActionButtonDanger: {
+    backgroundColor: '#3F1D24',
+    borderColor: '#7F1D1D',
   },
   historyActionText: {
     color: colors.text,
     fontWeight: '700',
   },
   historyActionPrimary: {
-    color: colors.secondary,
+    color: '#052E16',
     fontWeight: '800',
   },
   historyActionDanger: {
-    color: colors.danger,
+    color: '#FEE2E2',
     fontWeight: '800',
+  },
+  pressableScale: {
+    transform: [{ scale: 0.97 }],
+    opacity: 0.92,
   },
   inlineEditRow: {
     flexDirection: 'row',

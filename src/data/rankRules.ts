@@ -7,8 +7,8 @@ export type ExerciseCategory =
   | 'back'
   | 'shoulders'
   | 'legs'
-  | 'arms'
-  | 'core';
+  | 'biceps'
+  | 'triceps';
 
 export type ExerciseType = 'free-weight' | 'machine' | 'bodyweight';
 
@@ -90,8 +90,8 @@ const categoryLabels: Record<ExerciseCategory, string> = {
   back: 'Rücken',
   shoulders: 'Schultern',
   legs: 'Beine',
-  arms: 'Arme',
-  core: 'Core',
+  biceps: 'Bizeps',
+  triceps: 'Trizeps',
 };
 
 const minimumExercisesPerCategory = 2;
@@ -101,8 +101,8 @@ const categoryBaseWeight: Record<ExerciseCategory, number> = {
   back: 1.03,
   shoulders: 0.96,
   legs: 1.06,
-  arms: 0.92,
-  core: 0.9,
+  biceps: 0.91,
+  triceps: 0.93,
 };
 
 export const ageGroups: AgeGroup[] = [
@@ -241,15 +241,15 @@ export const muscleGroupDetails: Record<ExerciseCategory, MuscleGroupDetail> = {
     front: true,
     back: true,
   },
-  arms: {
-    title: 'Armklinge',
-    description: 'Spiegelt Kontrolle, Zug- und Druckunterstützung sowie sichtbare Definition wider.',
+  biceps: {
+    title: 'Bizeps-Fokus',
+    description: 'Steht für Zugkraft, Beugeleistung und sichtbare Armspannung.',
     front: true,
-    back: true,
+    back: false,
   },
-  core: {
-    title: 'Core-Siegel',
-    description: 'Das Zentrum für Körperspannung, Balance und sichere Kraftübertragung.',
+  triceps: {
+    title: 'Trizeps-Fokus',
+    description: 'Zeigt Druckkraft, Armstreckung und Stabilität bei Push-Bewegungen.',
     front: true,
     back: true,
   },
@@ -278,17 +278,12 @@ export const exercises: ExerciseDefinition[] = [
   { id: 'leg-extension', name: 'Leg Extension', category: 'legs', type: 'machine', difficulty: 0.88 },
   { id: 'leg-curl', name: 'Leg Curl', category: 'legs', type: 'machine', difficulty: 0.9 },
   { id: 'walking-lunge', name: 'Walking Lunge', category: 'legs', type: 'free-weight', difficulty: 1.03 },
-  { id: 'barbell-curl', name: 'Barbell Curl', category: 'arms', type: 'free-weight', difficulty: 0.95 },
-  { id: 'dumbbell-curl', name: 'Dumbbell Curl', category: 'arms', type: 'free-weight', difficulty: 0.93 },
-  { id: 'preacher-curl-machine', name: 'Preacher Curl Machine', category: 'arms', type: 'machine', difficulty: 0.9 },
-  { id: 'triceps-pushdown', name: 'Triceps Pushdown', category: 'arms', type: 'machine', difficulty: 0.92 },
-  { id: 'skull-crusher', name: 'Skull Crusher', category: 'arms', type: 'free-weight', difficulty: 0.98 },
-  { id: 'cable-overhead-extension', name: 'Cable Overhead Extension', category: 'arms', type: 'machine', difficulty: 0.9 },
-  { id: 'cable-crunch', name: 'Cable Crunch', category: 'core', type: 'machine', difficulty: 0.89 },
-  { id: 'hanging-leg-raise', name: 'Hanging Leg Raise', category: 'core', type: 'bodyweight', difficulty: 1.02 },
-  { id: 'ab-wheel', name: 'Ab Wheel Rollout', category: 'core', type: 'bodyweight', difficulty: 1.08 },
-  { id: 'decline-sit-up', name: 'Decline Sit-Up', category: 'core', type: 'bodyweight', difficulty: 0.96 },
-  { id: 'weighted-plank', name: 'Weighted Plank', category: 'core', type: 'bodyweight', difficulty: 1.05 },
+  { id: 'barbell-curl', name: 'Barbell Curl', category: 'biceps', type: 'free-weight', difficulty: 0.95 },
+  { id: 'dumbbell-curl', name: 'Dumbbell Curl', category: 'biceps', type: 'free-weight', difficulty: 0.93 },
+  { id: 'preacher-curl-machine', name: 'Preacher Curl Machine', category: 'biceps', type: 'machine', difficulty: 0.9 },
+  { id: 'triceps-pushdown', name: 'Triceps Pushdown', category: 'triceps', type: 'machine', difficulty: 0.92 },
+  { id: 'skull-crusher', name: 'Skull Crusher', category: 'triceps', type: 'free-weight', difficulty: 0.98 },
+  { id: 'cable-overhead-extension', name: 'Cable Overhead Extension', category: 'triceps', type: 'machine', difficulty: 0.9 },
 ];
 
 export const exerciseOptions = exercises.map((exercise) => ({
@@ -379,14 +374,15 @@ function getExerciseImportance(exercise: ExerciseDefinition) {
       'romanian-deadlift': 1.08,
       'leg-press': 1.02,
     },
-    arms: {
-      'skull-crusher': 1.04,
-      'barbell-curl': 1.03,
+    biceps: {
+      'barbell-curl': 1.04,
+      'dumbbell-curl': 1.02,
+      'preacher-curl-machine': 1.01,
     },
-    core: {
-      'ab-wheel': 1.08,
-      'weighted-plank': 1.06,
-      'hanging-leg-raise': 1.04,
+    triceps: {
+      'skull-crusher': 1.04,
+      'triceps-pushdown': 1.03,
+      'cable-overhead-extension': 1.01,
     },
   };
 
@@ -465,6 +461,4 @@ export const demoLoggedEntries: LoggedExerciseEntry[] = [
   { exerciseId: 'leg-press', liftedWeight: 220, reps: 10 },
   { exerciseId: 'barbell-curl', liftedWeight: 40, reps: 10 },
   { exerciseId: 'triceps-pushdown', liftedWeight: 45, reps: 12 },
-  { exerciseId: 'ab-wheel', liftedWeight: 0, reps: 14 },
-  { exerciseId: 'weighted-plank', liftedWeight: 20, reps: 1 },
 ];

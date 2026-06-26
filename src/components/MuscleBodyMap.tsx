@@ -15,16 +15,16 @@ type MuscleBodyMapProps = {
 const frontLayout: { category: ExerciseCategory; label: string; style: object }[] = [
   { category: 'shoulders', label: 'Schultern', style: { top: 26, left: 12, width: 72, height: 34 } },
   { category: 'chest', label: 'Brust', style: { top: 64, left: 22, width: 92, height: 48 } },
-  { category: 'arms', label: 'Arme', style: { top: 74, right: 8, width: 52, height: 92 } },
-  { category: 'core', label: 'Core', style: { top: 118, left: 38, width: 64, height: 76 } },
+  { category: 'biceps', label: 'Bizeps', style: { top: 74, right: 8, width: 52, height: 44 } },
+  { category: 'triceps', label: 'Trizeps', style: { top: 122, right: 8, width: 52, height: 44 } },
   { category: 'legs', label: 'Beine', style: { top: 202, left: 28, width: 82, height: 128 } },
 ];
 
 const backLayout: { category: ExerciseCategory; label: string; style: object }[] = [
   { category: 'shoulders', label: 'Schultern', style: { top: 28, left: 12, width: 72, height: 34 } },
   { category: 'back', label: 'Rücken', style: { top: 66, left: 20, width: 96, height: 92 } },
-  { category: 'arms', label: 'Arme', style: { top: 78, right: 8, width: 52, height: 88 } },
-  { category: 'core', label: 'Core', style: { top: 164, left: 38, width: 64, height: 46 } },
+  { category: 'biceps', label: 'Bizeps', style: { top: 78, right: 8, width: 52, height: 40 } },
+  { category: 'triceps', label: 'Trizeps', style: { top: 122, right: 8, width: 52, height: 44 } },
   { category: 'legs', label: 'Beine', style: { top: 212, left: 28, width: 82, height: 124 } },
 ];
 
