@@ -6,6 +6,7 @@ export type ExerciseCategory =
   | 'chest'
   | 'back'
   | 'shoulders'
+  | 'abs'
   | 'legs'
   | 'biceps'
   | 'triceps';
@@ -89,6 +90,7 @@ const categoryLabels: Record<ExerciseCategory, string> = {
   chest: 'Brust',
   back: 'Rücken',
   shoulders: 'Schultern',
+  abs: 'Bauch',
   legs: 'Beine',
   biceps: 'Bizeps',
   triceps: 'Trizeps',
@@ -100,6 +102,7 @@ const categoryBaseWeight: Record<ExerciseCategory, number> = {
   chest: 1,
   back: 1.03,
   shoulders: 0.96,
+  abs: 0.92,
   legs: 1.06,
   biceps: 0.91,
   triceps: 0.93,
@@ -235,6 +238,12 @@ export const muscleGroupDetails: Record<ExerciseCategory, MuscleGroupDetail> = {
     front: true,
     back: true,
   },
+  abs: {
+    title: 'Bauchmitte',
+    description: 'Steht für Rumpfspannung, Kontrolle und Stabilität in fast jeder Bewegung.',
+    front: true,
+    back: false,
+  },
   legs: {
     title: 'Titanenbeine',
     description: 'Die Grundlage für Kraft, Explosivität und Gesamtleistung im Training.',
@@ -271,6 +280,10 @@ export const exercises: ExerciseDefinition[] = [
   { id: 'lateral-raise-machine', name: 'Lateral Raise Machine', category: 'shoulders', type: 'machine', difficulty: 0.9 },
   { id: 'rear-delt-fly', name: 'Rear Delt Fly', category: 'shoulders', type: 'machine', difficulty: 0.91 },
   { id: 'upright-row', name: 'Upright Row', category: 'shoulders', type: 'free-weight', difficulty: 0.97 },
+  { id: 'cable-crunch', name: 'Cable Crunch', category: 'abs', type: 'machine', difficulty: 0.9 },
+  { id: 'weighted-sit-up', name: 'Weighted Sit-Up', category: 'abs', type: 'bodyweight', difficulty: 0.96 },
+  { id: 'hanging-leg-raise', name: 'Hanging Leg Raise', category: 'abs', type: 'bodyweight', difficulty: 1.02 },
+  { id: 'ab-wheel-rollout', name: 'Ab Wheel Rollout', category: 'abs', type: 'bodyweight', difficulty: 1.05 },
   { id: 'back-squat', name: 'Back Squat', category: 'legs', type: 'free-weight', difficulty: 1.15 },
   { id: 'front-squat', name: 'Front Squat', category: 'legs', type: 'free-weight', difficulty: 1.12 },
   { id: 'leg-press', name: 'Leg Press', category: 'legs', type: 'machine', difficulty: 0.93 },

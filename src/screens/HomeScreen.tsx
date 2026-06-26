@@ -142,6 +142,7 @@ export function HomeScreen() {
       { label: 'Brust', value: 'chest' as ExerciseCategory },
       { label: 'Rücken', value: 'back' as ExerciseCategory },
       { label: 'Schultern', value: 'shoulders' as ExerciseCategory },
+      { label: 'Bauch', value: 'abs' as ExerciseCategory },
       { label: 'Beine', value: 'legs' as ExerciseCategory },
       { label: 'Bizeps', value: 'biceps' as ExerciseCategory },
       { label: 'Trizeps', value: 'triceps' as ExerciseCategory },

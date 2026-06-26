@@ -12,20 +12,31 @@ type MuscleBodyMapProps = {
   getCategoryColor: (category: ExerciseCategory) => string;
 };
 
-const frontLayout: { category: ExerciseCategory; label: string; style: object }[] = [
-  { category: 'shoulders', label: 'Schultern', style: { top: 26, left: 12, width: 72, height: 34 } },
-  { category: 'chest', label: 'Brust', style: { top: 64, left: 22, width: 92, height: 48 } },
-  { category: 'biceps', label: 'Bizeps', style: { top: 74, right: 8, width: 52, height: 44 } },
-  { category: 'triceps', label: 'Trizeps', style: { top: 122, right: 8, width: 52, height: 44 } },
-  { category: 'legs', label: 'Beine', style: { top: 202, left: 28, width: 82, height: 128 } },
+// Card size is fixed for all zones
+const CARD_W = 96;
+const CARD_H = 88;
+
+// Body canvas dimensions
+const BODY_W = 240;
+const BODY_H = 520;
+
+// Front: anchor positions (center of muscle group on the figure)
+const frontLayout: { category: ExerciseCategory; label: string; cx: number; cy: number }[] = [
+  { category: 'shoulders', label: 'Schultern', cx: 120, cy: 102 },
+  { category: 'chest',     label: 'Brust',     cx: 120, cy: 162 },
+  { category: 'abs',       label: 'Bauch',     cx: 120, cy: 228 },
+  { category: 'biceps',    label: 'Bizeps',    cx: 38, cy: 176 },
+  { category: 'triceps',   label: 'Trizeps',   cx: 202, cy: 176 },
+  { category: 'legs',      label: 'Beine',     cx: 120, cy: 382 },
 ];
 
-const backLayout: { category: ExerciseCategory; label: string; style: object }[] = [
-  { category: 'shoulders', label: 'Schultern', style: { top: 28, left: 12, width: 72, height: 34 } },
-  { category: 'back', label: 'Rücken', style: { top: 66, left: 20, width: 96, height: 92 } },
-  { category: 'biceps', label: 'Bizeps', style: { top: 78, right: 8, width: 52, height: 40 } },
-  { category: 'triceps', label: 'Trizeps', style: { top: 122, right: 8, width: 52, height: 44 } },
-  { category: 'legs', label: 'Beine', style: { top: 212, left: 28, width: 82, height: 124 } },
+// Back: anchor positions
+const backLayout: { category: ExerciseCategory; label: string; cx: number; cy: number }[] = [
+  { category: 'shoulders', label: 'Schultern', cx: 120, cy: 102 },
+  { category: 'back',      label: 'Rücken',    cx: 120, cy: 178 },
+  { category: 'biceps',    label: 'Bizeps',    cx: 38, cy: 176 },
+  { category: 'triceps',   label: 'Trizeps',   cx: 202, cy: 176 },
+  { category: 'legs',      label: 'Beine',     cx: 120, cy: 382 },
 ];
 
 function getRankCardStyle(rank?: string) {
@@ -61,31 +72,84 @@ function getRankCopy(rank?: string) {
 
 export function MuscleBodyMap({ title, side, summaries, activeCategory, onSelect, getCategoryColor }: MuscleBodyMapProps) {
   const layout = side === 'front' ? frontLayout : backLayout;
+  const isBack = side === 'back';
 
   return (
     <View style={styles.wrapper}>
       <Text style={styles.title}>{title}</Text>
       <View style={styles.bodyCard}>
+        <View style={styles.paperTexture} />
+        <View style={styles.bodyGlow} />
         <View style={styles.head} />
+        <View style={styles.neck} />
+        <View style={[styles.shoulderCap, styles.shoulderCapLeft]} />
+        <View style={[styles.shoulderCap, styles.shoulderCapRight]} />
         <View style={styles.torso} />
+        {isBack ? (
+          <>
+            <View style={styles.backSpine} />
+            <View style={[styles.lat, styles.latLeft]} />
+            <View style={[styles.lat, styles.latRight]} />
+            <View style={[styles.lowerBack, styles.lowerBackLeft]} />
+            <View style={[styles.lowerBack, styles.lowerBackRight]} />
+            <View style={[styles.trap, styles.trapLeft]} />
+            <View style={[styles.trap, styles.trapRight]} />
+          </>
+        ) : (
+          <>
+            <View style={[styles.pectoral, styles.pectoralLeft]} />
+            <View style={[styles.pectoral, styles.pectoralRight]} />
+            <View style={styles.chestLine} />
+            <View style={styles.abLine} />
+            <View style={[styles.abBlock, styles.abBlockLeftTop]} />
+            <View style={[styles.abBlock, styles.abBlockRightTop]} />
+            <View style={[styles.abBlock, styles.abBlockLeftMiddle]} />
+            <View style={[styles.abBlock, styles.abBlockRightMiddle]} />
+            <View style={[styles.abBlock, styles.abBlockLeftBottom]} />
+            <View style={[styles.abBlock, styles.abBlockRightBottom]} />
+            <View style={[styles.oblique, styles.obliqueLeft]} />
+            <View style={[styles.oblique, styles.obliqueRight]} />
+          </>
+        )}
+        <View style={styles.waist} />
+        <View style={styles.hip} />
+        <View style={[styles.forearm, styles.forearmLeft]} />
+        <View style={[styles.forearm, styles.forearmRight]} />
+        <View style={[styles.hand, styles.handLeft]} />
+        <View style={[styles.hand, styles.handRight]} />
         <View style={[styles.arm, styles.armLeft]} />
         <View style={[styles.arm, styles.armRight]} />
+        <View style={[styles.armDetail, styles.armDetailLeft]} />
+        <View style={[styles.armDetail, styles.armDetailRight]} />
+        <View style={[styles.calf, styles.calfLeft]} />
+        <View style={[styles.calf, styles.calfRight]} />
+        <View style={[styles.foot, styles.footLeft]} />
+        <View style={[styles.foot, styles.footRight]} />
         <View style={[styles.leg, styles.legLeft]} />
         <View style={[styles.leg, styles.legRight]} />
+        <View style={[styles.thighLine, styles.thighLineLeft]} />
+        <View style={[styles.thighLine, styles.thighLineRight]} />
 
         {layout.map((item) => {
           const summary = summaries.find((entry) => entry.category === item.category);
           const active = activeCategory === item.category;
           const rankCard = getRankCardStyle(summary?.rank);
-          const rankCopy = getRankCopy(summary?.rank);
+          const cardLeft = item.cx - CARD_W / 2;
+          const cardTop = item.cy - CARD_H / 2;
 
           return (
             <Pressable
               key={`${side}-${item.category}`}
               style={[
                 styles.zone,
-                item.style,
-                { backgroundColor: getCategoryColor(item.category), borderColor: rankCard.edge },
+                {
+                  left: cardLeft,
+                  top: cardTop,
+                  width: CARD_W,
+                  height: CARD_H,
+                  backgroundColor: getCategoryColor(item.category),
+                  borderColor: active ? '#FFFFFF' : rankCard.edge,
+                },
                 active ? styles.zoneActive : null,
               ]}
               onPress={() => onSelect(item.category)}
@@ -95,13 +159,11 @@ export function MuscleBodyMap({ title, side, summaries, activeCategory, onSelect
                 <View style={styles.zoneTrimLine} />
                 <View style={[styles.zoneTrimDot, { backgroundColor: rankCard.edge }]} />
               </View>
-              <View style={[styles.zoneRankCard, { backgroundColor: rankCard.glow, borderColor: rankCard.edge }]}> 
+              <View style={[styles.zoneRankCard, { backgroundColor: rankCard.glow, borderColor: rankCard.edge }]}>
                 <Text style={[styles.zoneRune, { color: rankCard.edge }]}>{rankCard.rune}</Text>
-                <Text style={styles.zoneRank}>{summary?.rank ?? 'Unrated'}</Text>
+                <Text style={styles.zoneRankText}>{summary?.rank ?? '—'}</Text>
               </View>
               <Text style={styles.zoneLabel}>{item.label}</Text>
-              <Text style={styles.zoneTitle}>{rankCopy.title}</Text>
-              <Text style={styles.zoneSubtitle}>{rankCopy.subtitle}</Text>
             </Pressable>
           );
         })}
@@ -113,49 +175,245 @@ export function MuscleBodyMap({ title, side, summaries, activeCategory, onSelect
 const styles = StyleSheet.create({
   wrapper: {
     flex: 1,
-    minWidth: 160,
-    gap: 10,
+    minWidth: 240,
+    gap: 12,
   },
   title: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 18,
     fontWeight: '700',
     textAlign: 'center',
   },
   bodyCard: {
     position: 'relative',
-    height: 360,
-    borderRadius: 28,
-    backgroundColor: '#0F172A',
+    width: BODY_W,
+    height: BODY_H,
+    borderRadius: 34,
+    backgroundColor: '#EDE3D1',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#BFAE91',
     overflow: 'hidden',
-    alignItems: 'center',
-    paddingTop: 12,
+    alignSelf: 'center',
+  },
+  paperTexture: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 248, 235, 0.55)',
+  },
+  bodyGlow: {
+    position: 'absolute',
+    top: 48,
+    left: (BODY_W - 190) / 2,
+    width: 190,
+    height: 390,
+    borderRadius: 999,
+    backgroundColor: 'rgba(120, 76, 42, 0.07)',
   },
   head: {
     position: 'absolute',
-    top: 12,
+    top: 14,
+    left: (BODY_W - 56) / 2,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#D9B08C',
+    borderWidth: 1,
+    borderColor: '#A87B59',
+  },
+  neck: {
+    position: 'absolute',
+    top: 64,
+    left: (BODY_W - 24) / 2,
+    width: 24,
+    height: 22,
+    borderRadius: 10,
+    backgroundColor: '#D2A27F',
+  },
+  shoulderCap: {
+    position: 'absolute',
+    top: 82,
     width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#1E293B',
+    height: 30,
+    borderRadius: 18,
+    backgroundColor: '#C98E67',
+  },
+  shoulderCapLeft: {
+    left: 30,
+  },
+  shoulderCapRight: {
+    right: 30,
   },
   torso: {
     position: 'absolute',
-    top: 56,
-    width: 92,
-    height: 150,
-    borderRadius: 34,
-    backgroundColor: '#16233D',
+    top: 78,
+    left: (BODY_W - 112) / 2,
+    width: 112,
+    height: 212,
+    borderRadius: 40,
+    backgroundColor: '#C47D56',
+    borderWidth: 1,
+    borderColor: '#9C5E3B',
+  },
+  pectoral: {
+    position: 'absolute',
+    top: 112,
+    width: 42,
+    height: 30,
+    borderRadius: 16,
+    backgroundColor: '#B86C45',
+  },
+  backSpine: {
+    position: 'absolute',
+    top: 118,
+    left: (BODY_W - 4) / 2,
+    width: 4,
+    height: 132,
+    borderRadius: 999,
+    backgroundColor: 'rgba(122, 62, 31, 0.32)',
+  },
+  trap: {
+    position: 'absolute',
+    top: 96,
+    width: 36,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#B86C45',
+  },
+  trapLeft: {
+    left: 66,
+    transform: [{ rotate: '-18deg' }],
+  },
+  trapRight: {
+    right: 66,
+    transform: [{ rotate: '18deg' }],
+  },
+  lat: {
+    position: 'absolute',
+    top: 138,
+    width: 30,
+    height: 96,
+    borderRadius: 18,
+    backgroundColor: '#B66D48',
+  },
+  latLeft: {
+    left: 52,
+    transform: [{ rotate: '10deg' }],
+  },
+  latRight: {
+    right: 52,
+    transform: [{ rotate: '-10deg' }],
+  },
+  lowerBack: {
+    position: 'absolute',
+    top: 232,
+    width: 22,
+    height: 42,
+    borderRadius: 10,
+    backgroundColor: '#A85E3A',
+  },
+  lowerBackLeft: {
+    left: 78,
+    transform: [{ rotate: '8deg' }],
+  },
+  lowerBackRight: {
+    right: 78,
+    transform: [{ rotate: '-8deg' }],
+  },
+  pectoralLeft: {
+    left: 68,
+    transform: [{ rotate: '-8deg' }],
+  },
+  pectoralRight: {
+    right: 68,
+    transform: [{ rotate: '8deg' }],
+  },
+  chestLine: {
+    position: 'absolute',
+    top: 146,
+    left: (BODY_W - 72) / 2,
+    width: 72,
+    height: 3,
+    backgroundColor: 'rgba(122, 62, 31, 0.35)',
+  },
+  abLine: {
+    position: 'absolute',
+    top: 152,
+    left: (BODY_W - 2) / 2,
+    width: 2,
+    height: 94,
+    backgroundColor: 'rgba(122, 62, 31, 0.28)',
+  },
+  abBlock: {
+    position: 'absolute',
+    width: 18,
+    height: 24,
+    borderRadius: 7,
+    backgroundColor: '#AD623E',
+  },
+  abBlockLeftTop: {
+    top: 164,
+    left: 88,
+  },
+  abBlockRightTop: {
+    top: 164,
+    right: 88,
+  },
+  abBlockLeftMiddle: {
+    top: 192,
+    left: 88,
+  },
+  abBlockRightMiddle: {
+    top: 192,
+    right: 88,
+  },
+  abBlockLeftBottom: {
+    top: 220,
+    left: 88,
+  },
+  abBlockRightBottom: {
+    top: 220,
+    right: 88,
+  },
+  oblique: {
+    position: 'absolute',
+    top: 172,
+    width: 22,
+    height: 72,
+    borderRadius: 14,
+    backgroundColor: '#B96E47',
+  },
+  obliqueLeft: {
+    left: 58,
+    transform: [{ rotate: '16deg' }],
+  },
+  obliqueRight: {
+    right: 58,
+    transform: [{ rotate: '-16deg' }],
+  },
+  waist: {
+    position: 'absolute',
+    top: 238,
+    left: (BODY_W - 84) / 2,
+    width: 84,
+    height: 54,
+    borderRadius: 28,
+    backgroundColor: '#B56B45',
+  },
+  hip: {
+    position: 'absolute',
+    top: 282,
+    left: (BODY_W - 116) / 2,
+    width: 116,
+    height: 38,
+    borderRadius: 22,
+    backgroundColor: '#B46E4A',
   },
   arm: {
     position: 'absolute',
-    top: 82,
-    width: 24,
-    height: 132,
-    borderRadius: 16,
-    backgroundColor: '#16233D',
+    top: 110,
+    width: 30,
+    height: 168,
+    borderRadius: 18,
+    backgroundColor: '#C47D56',
   },
   armLeft: {
     left: 24,
@@ -163,43 +421,128 @@ const styles = StyleSheet.create({
   armRight: {
     right: 24,
   },
+  forearm: {
+    position: 'absolute',
+    top: 246,
+    width: 24,
+    height: 92,
+    borderRadius: 14,
+    backgroundColor: '#BC7A54',
+  },
+  forearmLeft: {
+    left: 22,
+  },
+  forearmRight: {
+    right: 22,
+  },
+  hand: {
+    position: 'absolute',
+    top: 330,
+    width: 20,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: '#D2A27F',
+  },
+  armDetail: {
+    position: 'absolute',
+    top: 146,
+    width: 15,
+    height: 88,
+    borderRadius: 11,
+    backgroundColor: '#A85E3A',
+  },
+  armDetailLeft: {
+    left: 32,
+  },
+  armDetailRight: {
+    right: 32,
+  },
+  handLeft: {
+    left: 24,
+  },
+  handRight: {
+    right: 24,
+  },
   leg: {
     position: 'absolute',
-    top: 208,
-    width: 30,
-    height: 138,
-    borderRadius: 18,
-    backgroundColor: '#16233D',
+    top: 304,
+    width: 38,
+    height: 178,
+    borderRadius: 22,
+    backgroundColor: '#C47D56',
   },
   legLeft: {
-    left: 56,
+    left: 74,
   },
   legRight: {
-    right: 56,
+    right: 74,
+  },
+  calf: {
+    position: 'absolute',
+    top: 392,
+    width: 30,
+    height: 92,
+    borderRadius: 18,
+    backgroundColor: '#B66D48',
+  },
+  calfLeft: {
+    left: 78,
+  },
+  calfRight: {
+    right: 78,
+  },
+  foot: {
+    position: 'absolute',
+    top: 476,
+    width: 42,
+    height: 14,
+    borderRadius: 10,
+    backgroundColor: '#A56A47',
+  },
+  thighLine: {
+    position: 'absolute',
+    top: 336,
+    width: 2,
+    height: 102,
+    backgroundColor: 'rgba(122, 62, 31, 0.28)',
+  },
+  thighLineLeft: {
+    left: 92,
+  },
+  thighLineRight: {
+    right: 92,
+  },
+  footLeft: {
+    left: 58,
+  },
+  footRight: {
+    right: 58,
   },
   zone: {
     position: 'absolute',
     borderRadius: 18,
-    borderWidth: 1,
+    borderWidth: 2,
     justifyContent: 'flex-start',
     alignItems: 'center',
-    paddingHorizontal: 6,
-    paddingVertical: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 7,
     gap: 4,
     overflow: 'hidden',
   },
   zoneActive: {
     borderColor: '#FFFFFF',
     shadowColor: '#FFFFFF',
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
     shadowOffset: { width: 0, height: 0 },
+    elevation: 8,
   },
   zoneLabel: {
     color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
     textAlign: 'center',
+    letterSpacing: 0.3,
   },
   zoneTopTrim: {
     flexDirection: 'row',
@@ -214,15 +557,15 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.18)',
   },
   zoneTrimDot: {
-    width: 5,
-    height: 5,
+    width: 6,
+    height: 6,
     borderRadius: 999,
   },
   zoneRankCard: {
-    minWidth: 42,
-    borderRadius: 999,
+    width: '100%',
+    borderRadius: 10,
     borderWidth: 1,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingVertical: 4,
     flexDirection: 'row',
     alignItems: 'center',
@@ -230,25 +573,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   zoneRune: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '900',
   },
-  zoneRank: {
+  zoneRankText: {
     color: '#E2E8F0',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
-  },
-  zoneTitle: {
-    color: '#F8FAFC',
-    fontSize: 10,
-    fontWeight: '800',
-    textAlign: 'center',
-    lineHeight: 12,
-  },
-  zoneSubtitle: {
-    color: '#CBD5E1',
-    fontSize: 9,
-    textAlign: 'center',
-    lineHeight: 11,
   },
 });
