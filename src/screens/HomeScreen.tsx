@@ -58,6 +58,21 @@ function getRankPalette(rank: string) {
   };
 }
 
+function getRankAura(rank: string) {
+  switch (rank) {
+    case 'Titan':
+      return { glow: 'rgba(239, 68, 68, 0.35)', edge: '#FCA5A5', rune: '✦' };
+    case 'Master':
+      return { glow: 'rgba(245, 158, 11, 0.32)', edge: '#FCD34D', rune: '✧' };
+    case 'Champion':
+      return { glow: 'rgba(168, 85, 247, 0.3)', edge: '#D8B4FE', rune: '❖' };
+    case 'Warrior':
+      return { glow: 'rgba(20, 184, 166, 0.28)', edge: '#99F6E4', rune: '✪' };
+    default:
+      return { glow: 'rgba(148, 163, 184, 0.22)', edge: '#CBD5E1', rune: '✦' };
+  }
+}
+
 export function HomeScreen() {
   const [age, setAge] = useState('18');
   const [height, setHeight] = useState('180');
@@ -178,6 +193,8 @@ export function HomeScreen() {
   const selectedSummary = muscleGroupSummaries.find((summary) => summary.category === selectedCategory) ?? muscleGroupSummaries[0];
   const selectedDetail = muscleGroupDetails[selectedCategory] ?? muscleGroupDetails[selectedSummary?.category ?? 'chest'];
   const selectedPalette = getRankPalette(selectedSummary?.rank ?? 'Unrated');
+  const currentRankAura = getRankAura(result.rank);
+  const selectedRankAura = getRankAura(selectedSummary?.rank ?? 'Unrated');
   const selectedExerciseIndex = Math.max(
     filteredExerciseOptions.findIndex((item) => item.value === exerciseId),
     0,
@@ -503,9 +520,20 @@ export function HomeScreen() {
         <Text style={styles.subtitle}>
           Trage deine Körperdaten und Trainingsleistung ein und erhalte direkt eine spielerische Einstufung mit Übungs-, Alters- und Profilbewertung.
         </Text>
-        <View style={styles.rankBadge}>
+        <View style={[styles.rankBadge, { borderColor: currentRankAura.edge }]}>
+          <View style={[styles.rankBadgeGlow, { backgroundColor: currentRankAura.glow }]} />
           <Text style={styles.rankBadgeLabel}>Aktueller Rang</Text>
-          <Text style={styles.rankBadgeValue}>{result.rank}</Text>
+          <View style={styles.rankBadgeTopRow}>
+            <View style={[styles.rankBadgeSeal, { borderColor: currentRankAura.edge, backgroundColor: 'rgba(15, 23, 42, 0.82)' }]}>
+              <Text style={[styles.rankBadgeRune, { color: currentRankAura.edge }]}>{currentRankAura.rune}</Text>
+            </View>
+            <View style={styles.rankBadgeTextWrap}>
+              <Text style={styles.rankBadgeValue}>{result.rank}</Text>
+              <Text style={styles.rankBadgeFlavor}>{getRankPalette(result.rank).title}</Text>
+            </View>
+          </View>
+          <View style={styles.rankBadgeDivider} />
+          <Text style={styles.rankBadgeLore}>{getRankPalette(result.rank).subtitle}</Text>
         </View>
       </View>
 
@@ -709,11 +737,24 @@ export function HomeScreen() {
           Aktuelle Übung: {selectedExercise?.name ?? 'Nicht gewählt'} · Kategorie: {selectedExercise?.category ?? '-'} · Typ: {selectedExercise?.type ?? '-'}
         </Text>
         <View style={styles.rankList}>
-          {['Novice', 'Warrior', 'Champion', 'Master', 'Titan'].map((item) => (
-            <View key={item} style={[styles.rankListItem, item === result.rank ? styles.rankListItemActive : null]}>
-              <Text style={styles.rankListText}>{item}</Text>
-            </View>
-          ))}
+          {['Novice', 'Warrior', 'Champion', 'Master', 'Titan'].map((item) => {
+            const aura = getRankAura(item);
+            const active = item === result.rank;
+
+            return (
+              <View
+                key={item}
+                style={[
+                  styles.rankListItem,
+                  { borderColor: aura.edge, backgroundColor: active ? aura.glow : 'rgba(15, 23, 42, 0.55)' },
+                  active ? styles.rankListItemActive : null,
+                ]}
+              >
+                <Text style={[styles.rankListRune, { color: aura.edge }]}>{aura.rune}</Text>
+                <Text style={styles.rankListText}>{item}</Text>
+              </View>
+            );
+          })}
         </View>
       </View>
 
@@ -793,10 +834,17 @@ export function HomeScreen() {
       <Modal visible={isDetailVisible} transparent animationType="fade" onRequestClose={() => setIsDetailVisible(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <View style={[styles.badgeHero, { backgroundColor: selectedPalette.background }]}> 
-              <View style={[styles.badgeOuter, { borderColor: selectedPalette.accent }]}> 
-                <View style={[styles.badgeInner, { backgroundColor: selectedPalette.accent }]}> 
+            <View style={[styles.badgeHero, { backgroundColor: selectedRankAura.glow }]}> 
+              <View style={styles.badgeStarsRow}>
+                <Text style={[styles.badgeRune, { color: selectedRankAura.edge }]}>{selectedRankAura.rune}</Text>
+                <Text style={[styles.badgeHeroLabel, { color: selectedRankAura.edge }]}>Rang-Artefakt</Text>
+                <Text style={[styles.badgeRune, { color: selectedRankAura.edge }]}>{selectedRankAura.rune}</Text>
+              </View>
+              <View style={[styles.badgeOuter, { borderColor: selectedRankAura.edge, backgroundColor: selectedPalette.background }]}> 
+                <View style={[styles.badgeOuterRing, { borderColor: selectedPalette.accent }]}>
+                  <View style={[styles.badgeInner, { backgroundColor: selectedPalette.accent, borderColor: selectedRankAura.edge }]}> 
                   <Text style={styles.badgeRankText}>{selectedSummary?.rank}</Text>
+                  </View>
                 </View>
               </View>
               <Text style={styles.badgeTitle}>{selectedPalette.title}</Text>
@@ -859,20 +907,68 @@ const styles = StyleSheet.create({
   rankBadge: {
     marginTop: 8,
     alignSelf: 'flex-start',
-    backgroundColor: colors.primary,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 2,
+    minWidth: 250,
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    gap: 8,
+    borderWidth: 1,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    position: 'relative',
+  },
+  rankBadgeGlow: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 1,
   },
   rankBadgeLabel: {
-    color: '#DDD6FE',
+    color: '#E2E8F0',
     fontSize: 12,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    zIndex: 1,
+  },
+  rankBadgeTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    zIndex: 1,
+  },
+  rankBadgeSeal: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rankBadgeTextWrap: {
+    flex: 1,
+  },
+  rankBadgeRune: {
+    fontSize: 22,
+    fontWeight: '900',
   },
   rankBadgeValue: {
     color: colors.text,
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '800',
+  },
+  rankBadgeFlavor: {
+    color: '#CBD5E1',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  rankBadgeDivider: {
+    height: 1,
+    backgroundColor: 'rgba(226, 232, 240, 0.16)',
+    zIndex: 1,
+  },
+  rankBadgeLore: {
+    color: '#94A3B8',
+    fontSize: 12,
+    lineHeight: 18,
+    zIndex: 1,
   },
   section: {
     backgroundColor: colors.surface,
@@ -1350,11 +1446,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  badgeStarsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  badgeHeroLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+  badgeRune: {
+    fontSize: 26,
+    fontWeight: '900',
+  },
   badgeOuter: {
     width: 124,
     height: 124,
     borderRadius: 62,
     borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeOuterRing: {
+    width: 106,
+    height: 106,
+    borderRadius: 53,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1365,6 +1484,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 8,
+    borderWidth: 2,
   },
   badgeRankText: {
     color: '#0F172A',
@@ -1419,16 +1539,20 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   rankListItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 999,
-    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   rankListItemActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    transform: [{ scale: 1.03 }],
+  },
+  rankListRune: {
+    fontSize: 14,
+    fontWeight: '900',
   },
   rankListText: {
     color: colors.text,
