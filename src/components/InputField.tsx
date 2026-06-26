@@ -9,9 +9,10 @@ type InputFieldProps = {
   placeholder: string;
   keyboardType?: KeyboardTypeOptions;
   helper?: string;
+  error?: string;
 };
 
-export function InputField({ label, value, onChangeText, placeholder, keyboardType = 'default', helper }: InputFieldProps) {
+export function InputField({ label, value, onChangeText, placeholder, keyboardType = 'default', helper, error }: InputFieldProps) {
   return (
     <View style={styles.wrapper}>
       <Text style={styles.label}>{label}</Text>
@@ -21,9 +22,9 @@ export function InputField({ label, value, onChangeText, placeholder, keyboardTy
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
         keyboardType={keyboardType}
-        style={styles.input}
+        style={[styles.input, error ? styles.inputError : null]}
       />
-      {helper ? <Text style={styles.helper}>{helper}</Text> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : helper ? <Text style={styles.helper}>{helper}</Text> : null}
     </View>
   );
 }
@@ -47,9 +48,18 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 15,
   },
+  inputError: {
+    borderColor: colors.danger,
+  },
   helper: {
     color: colors.textMuted,
     fontSize: 12,
     lineHeight: 18,
+  },
+  errorText: {
+    color: colors.danger,
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: '600',
   },
 });

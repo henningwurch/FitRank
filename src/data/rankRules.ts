@@ -41,6 +41,7 @@ export type ExerciseInput = {
 export type RankResult = {
   score: number;
   rank: RankLevel;
+  rankTier: 1 | 2 | 3;
   oneRepMax: number;
   normalizedLoad: number;
   ageGroup: AgeGroup;
@@ -51,6 +52,7 @@ export type MuscleGroupSummary = {
   category: ExerciseCategory;
   label: string;
   rank: RankLevel | 'Unrated';
+  rankTier: 1 | 2 | 3 | null;
   averageScore: number;
   completedExercises: number;
   minimumRequired: number;
@@ -63,6 +65,8 @@ export type RankVisual = {
   colors: [string, string];
   accent: string;
   description: string;
+  emblem: string;
+  frameStyle: 'iron' | 'emerald' | 'violet' | 'gold' | 'crimson';
 };
 
 export type MuscleGroupDetail = {
@@ -80,6 +84,28 @@ export type LoggedExerciseEntry = {
 
 export function getRankFromScore(score: number, thresholds: RankThresholdProfile) {
   return rankOrder.find((level) => score >= thresholds[level]) ?? 'Novice';
+}
+
+export function toRomanTier(tier: 1 | 2 | 3) {
+  return tier === 1 ? 'I' : tier === 2 ? 'II' : 'III';
+}
+
+export function getRankTier(score: number, thresholds: RankThresholdProfile, rank: RankLevel): 1 | 2 | 3 {
+  const currentFloor = thresholds[rank];
+  const higherRank = rankOrder[rankOrder.indexOf(rank) - 1];
+  const currentCeiling = higherRank ? thresholds[higherRank] : currentFloor + Math.max(0.18, currentFloor * 0.22);
+  const band = Math.max(0.0001, currentCeiling - currentFloor);
+  const progress = Math.min(0.999, Math.max(0, (score - currentFloor) / band));
+
+  if (progress >= 2 / 3) {
+    return 3;
+  }
+
+  if (progress >= 1 / 3) {
+    return 2;
+  }
+
+  return 1;
 }
 
 type RankThresholdProfile = Record<RankLevel, number>;
@@ -184,6 +210,8 @@ export const rankVisuals: Record<RankLevel, RankVisual> = {
     colors: ['#334155', '#64748B'],
     accent: '#CBD5E1',
     description: 'Dein Fundament entsteht erst. Mit Geduld, Technik und Routine wird aus dem Anfang bald echte Stärke.',
+    emblem: '◈',
+    frameStyle: 'iron',
   },
   Warrior: {
     rank: 'Warrior',
@@ -192,6 +220,8 @@ export const rankVisuals: Record<RankLevel, RankVisual> = {
     colors: ['#0F766E', '#14B8A6'],
     accent: '#99F6E4',
     description: 'Hier beginnt echte Gefahr. Deine Kraft ist spürbar und reicht bereits weit über den gewöhnlichen Einstieg hinaus.',
+    emblem: '✦',
+    frameStyle: 'emerald',
   },
   Champion: {
     rank: 'Champion',
@@ -200,6 +230,8 @@ export const rankVisuals: Record<RankLevel, RankVisual> = {
     colors: ['#7C3AED', '#A855F7'],
     accent: '#E9D5FF',
     description: 'Diese Muskelgruppe ist kein Zufall mehr. Du dominierst und hebst dich klar von der Masse ab.',
+    emblem: '❖',
+    frameStyle: 'violet',
   },
   Master: {
     rank: 'Master',
@@ -208,6 +240,8 @@ export const rankVisuals: Record<RankLevel, RankVisual> = {
     colors: ['#CA8A04', '#F59E0B'],
     accent: '#FEF3C7',
     description: 'Technik, Kraft und Erfahrung greifen perfekt ineinander. Dieser Rang wirkt wie ein echter Endgame-Gegner.',
+    emblem: '✹',
+    frameStyle: 'gold',
   },
   Titan: {
     rank: 'Titan',
@@ -216,6 +250,8 @@ export const rankVisuals: Record<RankLevel, RankVisual> = {
     colors: ['#991B1B', '#EF4444'],
     accent: '#FECACA',
     description: 'Fast unerreichbar. Diese Muskelgruppe hat die Stufe überschritten, an der normale Gegner überhaupt noch relevant sind.',
+    emblem: '✪',
+    frameStyle: 'crimson',
   },
 };
 
@@ -342,7 +378,8 @@ export function calculateRankResult(input: ExerciseInput): RankResult {
   if (!exercise) {
     return {
       score: 0,
-        rank: 'Novice',
+      rank: 'Novice',
+      rankTier: 1,
       oneRepMax: 0,
       normalizedLoad: 0,
       ageGroup,
@@ -354,10 +391,12 @@ export function calculateRankResult(input: ExerciseInput): RankResult {
   const score = normalizedLoad / ageGroup.multiplier;
   const thresholds = thresholdsByType[exercise.type][input.gender];
   const rank = rankOrder.find((level) => score >= thresholds[level]) ?? 'Novice';
+  const rankTier = getRankTier(score, thresholds, rank);
 
   return {
     score,
     rank,
+    rankTier,
     oneRepMax,
     normalizedLoad,
     ageGroup,
@@ -448,6 +487,7 @@ export function calculateMuscleGroupSummaries(
         category,
         label: categoryLabels[category],
         rank: 'Unrated' as const,
+        rankTier: null,
         averageScore: 0,
         completedExercises,
         minimumRequired: minimumExercisesPerCategory,
@@ -457,10 +497,13 @@ export function calculateMuscleGroupSummaries(
     const averageScore = scores.reduce((sum, score) => sum + score, 0) / scores.length;
     const thresholds = thresholdsByType['free-weight'][profile.gender];
 
+    const rank = getRankFromThresholds(averageScore, thresholds);
+
     return {
       category,
       label: categoryLabels[category],
-      rank: getRankFromThresholds(averageScore, thresholds),
+      rank,
+      rankTier: getRankTier(averageScore, thresholds, rank),
       averageScore,
       completedExercises,
       minimumRequired: minimumExercisesPerCategory,

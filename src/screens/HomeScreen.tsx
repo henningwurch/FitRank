@@ -16,7 +16,7 @@ import {
 import { InputField } from '../components/InputField';
 import { MuscleBodyMap } from '../components/MuscleBodyMap';
 import { StatCard } from '../components/StatCard';
-import { calculateMuscleGroupSummaries, calculateRankResult, demoLoggedEntries, exerciseOptions, GenderProfile, getExerciseById, muscleGroupDetails, rankVisuals, type ExerciseCategory } from '../data/rankRules';
+import { calculateMuscleGroupSummaries, calculateRankResult, demoLoggedEntries, exerciseOptions, GenderProfile, getExerciseById, muscleGroupDetails, rankVisuals, toRomanTier, type ExerciseCategory } from '../data/rankRules';
 import {
   addTrainingEntry,
   deleteTrainingEntry,
@@ -55,6 +55,8 @@ function getRankPalette(rank: string) {
     title: visual?.title ?? rank,
     subtitle: visual?.subtitle ?? '',
     description: visual?.description ?? '',
+    emblem: visual?.emblem ?? '✦',
+    frameStyle: visual?.frameStyle ?? 'iron',
   };
 }
 
@@ -97,6 +99,8 @@ export function HomeScreen() {
   const [pendingDeleteEntryId, setPendingDeleteEntryId] = useState<string | null>(null);
   const [pendingSaveEditId, setPendingSaveEditId] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [feedbackTone, setFeedbackTone] = useState<'success' | 'info'>('success');
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<'age' | 'height' | 'bodyWeight' | 'exerciseId' | 'liftedWeight' | 'reps' | 'restSecondsInput', string>>>({});
   const [restTimerStartedAt, setRestTimerStartedAt] = useState<number | null>(null);
   const [elapsedRestSeconds, setElapsedRestSeconds] = useState(0);
 
@@ -265,11 +269,13 @@ export function HomeScreen() {
   const handleSelectCategory = (category: ExerciseCategory) => {
     setSelectedCategory(category);
     setExerciseSearch('');
+    clearFieldError('exerciseId');
   };
 
   const handleSelectExercise = (nextExerciseId: string) => {
     setExerciseId(nextExerciseId);
     setExerciseSearch('');
+    clearFieldError('exerciseId');
   };
 
   const openCategoryDetail = (category: ExerciseCategory) => {
@@ -286,27 +292,70 @@ export function HomeScreen() {
   const restTimerActive = restTimerStartedAt !== null;
   const remainingRestSeconds = Math.max(plannedRestSeconds - elapsedRestSeconds, 0);
 
-  const showFeedback = (message: string) => {
+  const showFeedback = (message: string, tone: 'success' | 'info' = 'success') => {
+    setFeedbackTone(tone);
     setFeedbackMessage(message);
     setTimeout(() => setFeedbackMessage(null), 2200);
+  };
+
+  const clearFieldError = (field: 'age' | 'height' | 'bodyWeight' | 'exerciseId' | 'liftedWeight' | 'reps' | 'restSecondsInput') => {
+    setFieldErrors((current) => {
+      if (!current[field]) {
+        return current;
+      }
+
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const validateProfileInputs = () => {
+    const nextErrors: Partial<Record<'age' | 'height' | 'bodyWeight' | 'exerciseId' | 'liftedWeight' | 'reps' | 'restSecondsInput', string>> = {};
+
+    if (!Number.isFinite(Number(age)) || Number(age) < 12 || Number(age) > 100) {
+      nextErrors.age = 'Bitte ein Alter zwischen 12 und 100 angeben.';
+    }
+
+    if (!Number.isFinite(Number(height)) || Number(height) < 120 || Number(height) > 240) {
+      nextErrors.height = 'Bitte eine Größe zwischen 120 und 240 cm angeben.';
+    }
+
+    if (!Number.isFinite(Number(bodyWeight)) || Number(bodyWeight) < 30 || Number(bodyWeight) > 350) {
+      nextErrors.bodyWeight = 'Bitte ein Körpergewicht zwischen 30 und 350 kg angeben.';
+    }
+
+    if (!Number.isFinite(Number(restSecondsInput)) || Number(restSecondsInput) < 0 || Number(restSecondsInput) > 3600) {
+      nextErrors.restSecondsInput = 'Bitte eine Pause zwischen 0 und 3600 Sekunden angeben.';
+    }
+
+    setFieldErrors((current) => ({ ...current, ...nextErrors }));
+
+    return Object.keys(nextErrors).length === 0;
   };
 
   const validateEntryInput = (weightValue: string, repsValue: string) => {
     const numericWeight = Number(weightValue);
     const numericReps = Number(repsValue);
+    const nextErrors: Partial<Record<'age' | 'height' | 'bodyWeight' | 'exerciseId' | 'liftedWeight' | 'reps' | 'restSecondsInput', string>> = {};
+
+    const profileValid = validateProfileInputs();
 
     if (!exerciseId) {
-      Alert.alert('Übung fehlt', 'Bitte wähle zuerst eine Übung aus.');
-      return null;
+      nextErrors.exerciseId = 'Bitte zuerst eine Übung auswählen.';
     }
 
     if (!Number.isFinite(numericWeight) || numericWeight <= 0) {
-      Alert.alert('Ungültiges Gewicht', 'Bitte gib ein Gewicht größer als 0 ein.');
-      return null;
+      nextErrors.liftedWeight = 'Bitte ein Gewicht größer als 0 eingeben.';
     }
 
     if (!Number.isFinite(numericReps) || numericReps <= 0) {
-      Alert.alert('Ungültige Wiederholungen', 'Bitte gib Wiederholungen größer als 0 ein.');
+      nextErrors.reps = 'Bitte Wiederholungen größer als 0 eingeben.';
+    }
+
+    if (Object.keys(nextErrors).length > 0 || !profileValid) {
+      setFieldErrors((current) => ({ ...current, ...nextErrors }));
+      Alert.alert('Eingaben prüfen', 'Bitte korrigiere die markierten Felder.');
       return null;
     }
 
@@ -321,7 +370,7 @@ export function HomeScreen() {
     }
 
     setIsCalculating(true);
-    showFeedback(`Rang berechnet: ${result.rank}`);
+    showFeedback(`Rang berechnet: ${result.rank}`, 'success');
     setTimeout(() => setIsCalculating(false), 220);
   };
 
@@ -351,7 +400,7 @@ export function HomeScreen() {
       setTrainingEntries((current) => [nextEntry, ...current]);
       setRestTimerStartedAt(Date.now());
       setElapsedRestSeconds(0);
-      showFeedback('Eintrag gespeichert');
+      showFeedback('Eintrag gespeichert', 'success');
     } catch {
       Alert.alert('Speichern fehlgeschlagen', 'Der Eintrag konnte nicht gespeichert werden.');
     } finally {
@@ -363,14 +412,14 @@ export function HomeScreen() {
     setIsStartingTimer(true);
     setRestTimerStartedAt(Date.now());
     setElapsedRestSeconds(0);
-    showFeedback(restTimerActive ? 'Timer neu gestartet' : 'Timer gestartet');
+    showFeedback(restTimerActive ? 'Timer neu gestartet' : 'Timer gestartet', 'info');
     setTimeout(() => setIsStartingTimer(false), 180);
   };
 
   const handleStopRestTimer = () => {
     setRestTimerStartedAt(null);
     setElapsedRestSeconds(0);
-    showFeedback('Timer gestoppt');
+    showFeedback('Timer gestoppt', 'info');
   };
 
   const startEditingEntry = (entryId: string, weight: number, entryReps: number) => {
@@ -447,12 +496,17 @@ export function HomeScreen() {
     const isEditing = editingEntryId === entry.id;
     const isDeleting = pendingDeleteEntryId === entry.id;
     const isSavingEdit = pendingSaveEditId === entry.id;
+    const entryAura = getRankAura(entry.rank);
+    const entryPalette = getRankPalette(entry.rank);
 
     return (
-      <View key={entry.id} style={styles.historyCard}>
+      <View key={entry.id} style={[styles.historyCard, { borderColor: entryAura.edge, backgroundColor: entryPalette.background }]}>
         <View style={styles.historyHeader}>
-          <Text style={styles.historyExercise}>{entry.exerciseName}</Text>
-          <View style={styles.historyBadge}>
+          <View style={styles.historyTitleBlock}>
+            <Text style={styles.historyExercise}>{entry.exerciseName}</Text>
+            <Text style={styles.historyMeta}>{muscleGroupDetails[entry.category].title} · {entry.loggedAtLabel}</Text>
+          </View>
+          <View style={[styles.historyBadge, { backgroundColor: entryAura.glow, borderColor: entryAura.edge }]}> 
             <Text style={styles.historyBadgeText}>{entry.rank}</Text>
           </View>
         </View>
@@ -470,10 +524,22 @@ export function HomeScreen() {
           </View>
         ) : (
           <View style={styles.historyStatsRow}>
-            <Text style={styles.historyText}>Gewicht: {formatDecimal(entry.liftedWeight)} kg</Text>
-            <Text style={styles.historyText}>Wdh.: {entry.reps}</Text>
-            <Text style={styles.historyText}>Score: {formatDecimal(entry.score)}</Text>
-            <Text style={styles.historyText}>Pause: {formatDuration(entry.restSeconds ?? 0)}</Text>
+            <View style={styles.historyMetricChip}>
+              <Text style={styles.historyMetricLabel}>Gewicht</Text>
+              <Text style={styles.historyMetricValue}>{formatDecimal(entry.liftedWeight)} kg</Text>
+            </View>
+            <View style={styles.historyMetricChip}>
+              <Text style={styles.historyMetricLabel}>Wdh.</Text>
+              <Text style={styles.historyMetricValue}>{entry.reps}</Text>
+            </View>
+            <View style={styles.historyMetricChip}>
+              <Text style={styles.historyMetricLabel}>Score</Text>
+              <Text style={styles.historyMetricValue}>{formatDecimal(entry.score)}</Text>
+            </View>
+            <View style={styles.historyMetricChip}>
+              <Text style={styles.historyMetricLabel}>Pause</Text>
+              <Text style={styles.historyMetricValue}>{formatDuration(entry.restSeconds ?? 0)}</Text>
+            </View>
           </View>
         )}
 
@@ -530,7 +596,7 @@ export function HomeScreen() {
             </View>
             <View style={styles.rankBadgeTextWrap}>
               <Text style={styles.rankBadgeValue}>{result.rank}</Text>
-              <Text style={styles.rankBadgeFlavor}>{getRankPalette(result.rank).title}</Text>
+              <Text style={styles.rankBadgeFlavor}>{`${getRankPalette(result.rank).title} • ${result.rank} ${toRomanTier(result.rankTier)}`}</Text>
             </View>
           </View>
           <View style={styles.rankBadgeDivider} />
@@ -541,9 +607,18 @@ export function HomeScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Persönliche Daten</Text>
         <View style={styles.formGrid}>
-          <InputField label="Alter" value={age} onChangeText={setAge} placeholder="z. B. 18" keyboardType="number-pad" />
-          <InputField label="Größe (cm)" value={height} onChangeText={setHeight} placeholder="z. B. 180" keyboardType="number-pad" />
-          <InputField label="Körpergewicht (kg)" value={bodyWeight} onChangeText={setBodyWeight} placeholder="z. B. 80" keyboardType="decimal-pad" />
+          <InputField label="Alter" value={age} onChangeText={(value) => {
+            setAge(value);
+            clearFieldError('age');
+          }} placeholder="z. B. 18" keyboardType="number-pad" error={fieldErrors.age} />
+          <InputField label="Größe (cm)" value={height} onChangeText={(value) => {
+            setHeight(value);
+            clearFieldError('height');
+          }} placeholder="z. B. 180" keyboardType="number-pad" error={fieldErrors.height} />
+          <InputField label="Körpergewicht (kg)" value={bodyWeight} onChangeText={(value) => {
+            setBodyWeight(value);
+            clearFieldError('bodyWeight');
+          }} placeholder="z. B. 80" keyboardType="decimal-pad" error={fieldErrors.bodyWeight} />
           <View style={styles.genderRow}>
             <Text style={styles.inputLabel}>Geschlecht</Text>
             <View style={styles.segmentedControl}>
@@ -572,7 +647,10 @@ export function HomeScreen() {
         <Text style={styles.sectionTitle}>Trainingsdaten</Text>
         <View style={styles.formGrid}>
           <View style={styles.categoryPickerWrap}>
-            <Text style={styles.inputLabel}>Muskelgruppe</Text>
+            <View style={styles.fieldHeaderRow}>
+              <Text style={styles.inputLabel}>Muskelgruppe</Text>
+              <Text style={styles.fieldStatusText}>{muscleGroupDetails[selectedCategory].title} aktiv</Text>
+            </View>
             <View style={styles.categoryPickerRow}>
               {categoryOptions.map((option) => {
                 const active = selectedCategory === option.value;
@@ -594,7 +672,8 @@ export function HomeScreen() {
             value={exerciseSearch}
             onChangeText={setExerciseSearch}
             placeholder="Nach Übung in der Muskelgruppe suchen"
-            helper={`Erst Muskelgruppe wählen, dann Übung. Beispiele: ${exercisePreview || 'keine Übungen verfügbar'}`}
+            helper={fieldErrors.exerciseId ?? `Erst Muskelgruppe wählen, dann Übung. Beispiele: ${exercisePreview || 'keine Übungen verfügbar'}`}
+            error={fieldErrors.exerciseId}
           />
           <TextInput
             value={exerciseId}
@@ -609,6 +688,15 @@ export function HomeScreen() {
               {filteredExerciseOptions.length} Übungen · {selectedExercise?.name ?? 'Keine Übung gewählt'}
             </Text>
           </View>
+          {selectedExercise ? (
+            <View style={styles.selectionSummaryCard}>
+              <Text style={styles.selectionSummaryEyebrow}>Aktive Auswahl</Text>
+              <Text style={styles.selectionSummaryTitle}>{selectedExercise.name}</Text>
+              <Text style={styles.selectionSummaryText}>
+                {muscleGroupDetails[selectedExercise.category].title} · {selectedExercise.type}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.exerciseMouseControls}>
             <Pressable
               style={({ pressed }) => [styles.exerciseArrowButton, pressed ? styles.pressableScale : null]}
@@ -654,15 +742,25 @@ export function HomeScreen() {
             <View style={[styles.exerciseSliderThumb, { marginLeft: `${exerciseScrollProgress * 72}%` }]} />
           </View>
           {filteredExerciseOptions.length === 0 ? <Text style={styles.emptySearchText}>Keine Übung gefunden. Probiere z. B. chest, row oder machine.</Text> : null}
-          <InputField label="Gewicht (kg)" value={liftedWeight} onChangeText={setLiftedWeight} placeholder="z. B. 100" keyboardType="decimal-pad" />
-          <InputField label="Wiederholungen" value={reps} onChangeText={setReps} placeholder="z. B. 5" keyboardType="number-pad" />
+          <InputField label="Gewicht (kg)" value={liftedWeight} onChangeText={(value) => {
+            setLiftedWeight(value);
+            clearFieldError('liftedWeight');
+          }} placeholder="z. B. 100" keyboardType="decimal-pad" error={fieldErrors.liftedWeight} />
+          <InputField label="Wiederholungen" value={reps} onChangeText={(value) => {
+            setReps(value);
+            clearFieldError('reps');
+          }} placeholder="z. B. 5" keyboardType="number-pad" error={fieldErrors.reps} />
           <InputField
             label="Geplante Satzpause (Sek.)"
             value={restSecondsInput}
-            onChangeText={setRestSecondsInput}
+            onChangeText={(value) => {
+              setRestSecondsInput(value);
+              clearFieldError('restSecondsInput');
+            }}
             placeholder="z. B. 90"
             keyboardType="number-pad"
             helper="Kann manuell gespeichert oder automatisch durch den laufenden Timer erfasst werden."
+            error={fieldErrors.restSecondsInput}
           />
         </View>
 
@@ -702,7 +800,12 @@ export function HomeScreen() {
         >
           {isSavingEntry ? <ActivityIndicator color={colors.text} /> : <Text style={styles.secondaryButtonText}>Eintrag speichern</Text>}
         </Pressable>
-        {feedbackMessage ? <Text style={styles.feedbackText}>{feedbackMessage}</Text> : null}
+        {feedbackMessage ? (
+          <View style={[styles.feedbackBanner, feedbackTone === 'success' ? styles.feedbackBannerSuccess : styles.feedbackBannerInfo]}>
+            <Text style={styles.feedbackBannerIcon}>{feedbackTone === 'success' ? '✓' : '⏱'}</Text>
+            <Text style={styles.feedbackText}>{feedbackMessage}</Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.statsRow}>
@@ -710,7 +813,7 @@ export function HomeScreen() {
         <StatCard label="Estimated 1RM" value={`${formatDecimal(result.oneRepMax)} kg`} helper="One-Rep-Max-Schätzung" />
         <StatCard
           label="Level"
-          value={activeSnapshot?.mixedRank ?? result.rank}
+          value={`${activeSnapshot?.mixedRank ?? result.rank} ${toRomanTier(result.rankTier)}`}
           helper={activeSnapshot ? `50% bester + 50% neuester Eintrag` : `${result.ageGroup.label} • ${gender === 'male' ? 'Männlich' : 'Weiblich'}`}
         />
       </View>
@@ -730,13 +833,36 @@ export function HomeScreen() {
       ) : null}
 
       <View style={styles.resultCard}>
-        <Text style={styles.resultTitle}>Wie die Bewertung gedacht ist</Text>
+        <View style={styles.resultHeaderRow}>
+          <View style={styles.resultHeaderTextBlock}>
+            <Text style={styles.resultEyebrow}>Ranking Engine</Text>
+            <Text style={styles.resultTitle}>Wie die Bewertung gedacht ist</Text>
+          </View>
+          <View style={styles.resultPill}>
+            <Text style={styles.resultPillText}>{result.rank} {toRomanTier(result.rankTier)}</Text>
+          </View>
+        </View>
         <Text style={styles.resultText}>
-          Die Bewertung kombiniert geschätztes One-Rep-Max, Wiederholungsqualität, Körpergewicht, Übungstyp sowie Alters- und Geschlechtsprofil. So ist das System deutlich genauer als ein einfacher Standardwert.
+          Die Bewertung kombiniert geschätztes One-Rep-Max, Wiederholungsqualität, Körpergewicht, Übungstyp sowie Alters- und Geschlechtsprofil.
         </Text>
-        <Text style={styles.resultMeta}>
-          Aktuelle Übung: {selectedExercise?.name ?? 'Nicht gewählt'} · Kategorie: {selectedExercise?.category ?? '-'} · Typ: {selectedExercise?.type ?? '-'}
-        </Text>
+        <View style={styles.resultInfoGrid}>
+          <View style={styles.resultInfoChip}>
+            <Text style={styles.resultInfoLabel}>Übung</Text>
+            <Text style={styles.resultInfoValue}>{selectedExercise?.name ?? 'Nicht gewählt'}</Text>
+          </View>
+          <View style={styles.resultInfoChip}>
+            <Text style={styles.resultInfoLabel}>Kategorie</Text>
+            <Text style={styles.resultInfoValue}>{selectedExercise ? muscleGroupDetails[selectedExercise.category].title : '-'}</Text>
+          </View>
+          <View style={styles.resultInfoChip}>
+            <Text style={styles.resultInfoLabel}>Typ</Text>
+            <Text style={styles.resultInfoValue}>{selectedExercise?.type ?? '-'}</Text>
+          </View>
+          <View style={styles.resultInfoChip}>
+            <Text style={styles.resultInfoLabel}>Profil</Text>
+            <Text style={styles.resultInfoValue}>{result.ageGroup.label} · {gender === 'male' ? 'Männlich' : 'Weiblich'}</Text>
+          </View>
+        </View>
         <View style={styles.rankList}>
           {['Novice', 'Warrior', 'Champion', 'Master', 'Titan'].map((item) => {
             const aura = getRankAura(item);
@@ -752,7 +878,7 @@ export function HomeScreen() {
                 ]}
               >
                 <Text style={[styles.rankListRune, { color: aura.edge }]}>{aura.rune}</Text>
-                <Text style={styles.rankListText}>{item}</Text>
+                <Text style={styles.rankListText}>{`${item} I–III`}</Text>
               </View>
             );
           })}
@@ -760,7 +886,15 @@ export function HomeScreen() {
       </View>
 
       <View style={styles.resultCard}>
-        <Text style={styles.resultTitle}>Muskelgruppen-Ränge</Text>
+        <View style={styles.resultHeaderRow}>
+          <View style={styles.resultHeaderTextBlock}>
+            <Text style={styles.resultEyebrow}>Body Map</Text>
+            <Text style={styles.resultTitle}>Muskelgruppen-Ränge</Text>
+          </View>
+          <View style={styles.resultPill}>
+            <Text style={styles.resultPillText}>{muscleGroupDetails[selectedCategory].title}</Text>
+          </View>
+        </View>
         <Text style={styles.resultText}>
           Tippe auf eine Muskelgruppe in der Vorder- oder Rückansicht. Farbe und Badge zeigen direkt den aktuellen Game-Rang.
         </Text>
@@ -817,7 +951,19 @@ export function HomeScreen() {
         </View>
 
         {historyEntries.length === 0 ? (
-          <Text style={styles.emptyStateText}>Noch keine gespeicherten Einträge. Speichere oben deinen ersten Trainingssatz.</Text>
+          <View style={styles.emptyStateCard}>
+            <Text style={styles.emptyStateIcon}>⟡</Text>
+            <Text style={styles.emptyStateTitle}>Noch kein Trainingsverlauf</Text>
+            <Text style={styles.emptyStateText}>Speichere oben deinen ersten Trainingssatz, um persönliche Bestwerte und Muskelgruppen-Ränge zu sehen.</Text>
+          </View>
+        ) : null}
+
+        {historyEntries.length > 0 && historyFilter === 'muscle-groups' && Object.keys(groupedEntries).length === 0 ? (
+          <View style={styles.emptyStateCard}>
+            <Text style={styles.emptyStateIcon}>⌕</Text>
+            <Text style={styles.emptyStateTitle}>Keine Gruppenansicht verfügbar</Text>
+            <Text style={styles.emptyStateText}>Für die aktuelle Auswahl sind noch keine gruppierten Einträge vorhanden.</Text>
+          </View>
         ) : null}
 
         {historyFilter === 'latest' ? latestEntries.map(renderHistoryEntry) : null}
@@ -996,8 +1142,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   categoryChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
     borderRadius: 999,
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
@@ -1018,6 +1164,17 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 14,
     fontWeight: '600',
+  },
+  fieldHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+  },
+  fieldStatusText: {
+    color: colors.textSubtle,
+    fontSize: 12,
+    fontWeight: '700',
   },
   genderRow: {
     gap: 8,
@@ -1055,6 +1212,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  selectionSummaryCard: {
+    backgroundColor: colors.cardElevated,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 4,
+  },
+  selectionSummaryEyebrow: {
+    color: colors.secondary,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  selectionSummaryTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  selectionSummaryText: {
+    color: colors.textSubtle,
+    fontSize: 13,
+    fontWeight: '600',
+  },
   exerciseMouseControls: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1063,11 +1246,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   exerciseArrowButton: {
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.cardElevated,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 12,
+    borderColor: colors.borderStrong,
+    borderRadius: 14,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     minWidth: 96,
     alignItems: 'center',
@@ -1098,12 +1281,12 @@ const styles = StyleSheet.create({
     paddingRight: 12,
   },
   exerciseChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
     borderRadius: 999,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.cardElevated,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   exerciseChipActive: {
     backgroundColor: colors.primary,
@@ -1139,9 +1322,16 @@ const styles = StyleSheet.create({
   primaryButton: {
     marginTop: 4,
     backgroundColor: colors.secondary,
-    borderRadius: 16,
-    paddingVertical: 14,
+    borderRadius: 20,
+    paddingVertical: 16,
     alignItems: 'center',
+    shadowColor: colors.secondary,
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+    borderWidth: 1,
+    borderColor: colors.secondarySoft,
   },
   primaryButtonDisabled: {
     opacity: 0.78,
@@ -1152,12 +1342,12 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   secondaryButton: {
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: 16,
-    paddingVertical: 14,
+    backgroundColor: colors.cardElevated,
+    borderRadius: 18,
+    paddingVertical: 15,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   secondaryButtonDisabled: {
     opacity: 0.72,
@@ -1167,19 +1357,48 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
+  feedbackBanner: {
+    marginTop: 2,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    borderWidth: 1,
+  },
+  feedbackBannerSuccess: {
+    backgroundColor: 'rgba(52, 211, 153, 0.12)',
+    borderColor: colors.secondarySoft,
+  },
+  feedbackBannerInfo: {
+    backgroundColor: 'rgba(96, 165, 250, 0.12)',
+    borderColor: 'rgba(96, 165, 250, 0.35)',
+  },
+  feedbackBannerIcon: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '800',
+  },
   feedbackText: {
-    color: colors.secondary,
+    color: colors.text,
     fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
   },
   restTimerCard: {
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: 18,
-    padding: 16,
+    backgroundColor: colors.cardElevated,
+    borderRadius: 22,
+    padding: 18,
     borderWidth: 1,
-    borderColor: colors.border,
-    gap: 10,
+    borderColor: colors.borderStrong,
+    gap: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
   },
   restTimerHeader: {
     flexDirection: 'row',
@@ -1194,29 +1413,33 @@ const styles = StyleSheet.create({
   },
   restTimerValue: {
     color: colors.secondary,
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '900',
   },
   restTimerMeta: {
-    color: colors.textMuted,
+    color: colors.textSubtle,
     fontSize: 13,
     lineHeight: 20,
   },
   restTimerActions: {
     flexDirection: 'row',
     gap: 10,
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
   },
   restTimerButton: {
+    flex: 1,
     backgroundColor: colors.secondary,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.secondarySoft,
   },
   restTimerButtonSecondary: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   restTimerButtonText: {
     color: '#052E16',
@@ -1233,11 +1456,33 @@ const styles = StyleSheet.create({
   },
   resultCard: {
     backgroundColor: colors.card,
-    borderRadius: 24,
-    padding: 18,
+    borderRadius: 26,
+    padding: 20,
     borderWidth: 1,
-    borderColor: colors.border,
-    gap: 14,
+    borderColor: colors.borderStrong,
+    gap: 16,
+    shadowColor: '#000',
+    shadowOpacity: 0.14,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 4,
+  },
+  resultHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  resultHeaderTextBlock: {
+    flex: 1,
+    gap: 4,
+  },
+  resultEyebrow: {
+    color: colors.secondary,
+    fontSize: 11,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   resultTitle: {
     color: colors.text,
@@ -1253,6 +1498,47 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 13,
     lineHeight: 20,
+  },
+  resultPill: {
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: colors.cardElevated,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+  },
+  resultPillText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  resultInfoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  resultInfoChip: {
+    minWidth: '47%',
+    flex: 1,
+    backgroundColor: colors.cardElevated,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 4,
+  },
+  resultInfoLabel: {
+    color: colors.textSubtle,
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  resultInfoValue: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '700',
   },
   snapshotRow: {
     flexDirection: 'row',
@@ -1270,12 +1556,12 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
     borderRadius: 999,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.cardElevated,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   filterChipActive: {
     backgroundColor: colors.primary,
@@ -1293,6 +1579,26 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
   },
+  emptyStateCard: {
+    marginTop: 10,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.cardElevated,
+    paddingHorizontal: 18,
+    paddingVertical: 20,
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyStateIcon: {
+    fontSize: 22,
+    color: colors.secondary,
+  },
+  emptyStateTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
   groupSection: {
     gap: 12,
   },
@@ -1303,29 +1609,43 @@ const styles = StyleSheet.create({
   },
   historyCard: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
-    padding: 14,
+    borderRadius: 22,
+    padding: 16,
     borderWidth: 1,
     borderColor: colors.border,
     gap: 12,
+    shadowColor: '#020617',
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 6,
   },
   historyHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 12,
+  },
+  historyTitleBlock: {
+    flex: 1,
+    gap: 4,
   },
   historyExercise: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
-    flex: 1,
+  },
+  historyMeta: {
+    color: colors.textSubtle,
+    fontSize: 12,
+    fontWeight: '600',
   },
   historyBadge: {
     backgroundColor: colors.primary,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 6,
+    borderWidth: 1,
   },
   historyBadgeText: {
     color: colors.text,
@@ -1333,11 +1653,32 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   historyStatsRow: {
-    gap: 6,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
   },
-  historyText: {
-    color: colors.textMuted,
+  historyMetricChip: {
+    minWidth: '47%',
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.24)',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 4,
+  },
+  historyMetricLabel: {
+    color: colors.textSubtle,
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  historyMetricValue: {
+    color: colors.text,
     fontSize: 14,
+    fontWeight: '800',
   },
   historyActions: {
     flexDirection: 'row',
